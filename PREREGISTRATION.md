@@ -7,7 +7,7 @@ timestamp on this file predates the first exposure recorded in Flagsmith. It sta
 what we are testing and how the winner is decided, so that neither can be chosen
 after the results are known.
 
-It is append-only. See "Amendments" at the bottom.
+See "Amendments" at the bottom for every change made to it and when.
 
 ---
 
@@ -42,24 +42,48 @@ Flagsmith feature flag: `revert_strategy` (multivariate, two keyed variations).
 
 | Variation key | What it does |
 |---|---|
-| `rules` | No model call. Flags an edit as suspicious if the net byte change is **≤ −500** (large removal) **or** the absolute byte change is **≥ 1000** (large unexplained change). Otherwise: fine. |
-| `model` | Sends the edit's title, byte change, and diff text to `openai/gpt-oss-20b` via Groq with a fixed prompt, which answers `SUSPICIOUS` or `FINE`. The prompt is frozen in `src/strategies/model.js` and will not be edited during the run. |
+| `rules` | No model call. Flags an edit as suspicious if the net byte change is **<= -500** (large removal) **or** the absolute byte change is **>= 1000** (large unexplained change). Otherwise: fine. |
+| `model` | Sends the edit's title, byte change, and diff text (truncated to 1,000 characters) to `openai/gpt-oss-120b` via Groq with a fixed prompt, which answers `SUSPICIOUS` or `FINE`. The prompt is frozen in `src/strategies/model.js` and will not be edited during the run. |
 
 Both arms emit the same binary label, so they are directly comparable.
 
-If the chosen Groq model turns out to be unavailable on the free tier, the model ID
-will be changed **before collection starts** and recorded as an amendment below.
+`openai/gpt-oss-120b` was chosen over the smaller `openai/gpt-oss-20b` because Groq's
+free tier grants both models identical quotas, and because a negative result ("the
+rule beat the model") is only interesting if the model was not handicapped.
 
-## Assignment
+## Assignment and pacing
 
 Each Wikipedia revision is one Flagsmith identity, keyed by its revision ID.
-Assignment is Flagsmith's own, via `getExperimentFlag(revisionId)`, which both
-buckets the identity and records the exposure. We do not implement our own bucketing,
-so any judge can replay our assignments from the revision IDs.
+Assignment is Flagsmith's own, via `getExperimentFlag(revisionId)`, which both buckets
+the identity and records the exposure. We do not implement our own bucketing, so any
+judge can replay our assignments from the revision IDs.
 
-Intake is throttled to roughly one edit every 10 seconds **before** assignment, so
-both arms receive traffic at an identical rate. Throttling after assignment would
-starve the slower arm and produce a sample ratio mismatch.
+**Intake: one edit every 3 minutes.** The first qualifying edit observed after each
+three-minute tick is admitted; every other edit in that window is discarded without
+being assigned. The stream offers far more qualifying edits than we admit, so this is
+a time-based sample of the filtered population, not a census of it.
+
+**Pacing and the token budget are enforced before assignment, never per-arm.** Arm A
+is a free rule; Arm B depends on a third-party quota. If the limits were applied
+per-arm, Arm A would keep accruing exposures after Arm B had exhausted its budget, the
+arms would diverge, and Flagsmith would report a sample ratio mismatch that voids the
+comparison. Both arms are gated together: **if Arm B cannot be served, no edit enters
+the experiment at all.**
+
+## Token budget
+
+Groq's free tier allows `openai/gpt-oss-120b` 30 requests/minute, 1,000 requests/day,
+8,000 tokens/minute and **200,000 tokens/day**. Tokens per day is the binding limit,
+not requests — at roughly 400 tokens per call the request ceiling is unreachable.
+
+At one edit every three minutes, Arm B receives ~240 calls per day for ~97,000 tokens,
+about half the daily allowance. Tokens per minute is a non-issue at this pace (~70
+against a ceiling of 8,000).
+
+Token usage is **read from each Groq response, not estimated**, and intake halts for
+the day at a self-imposed ceiling of **150,000 tokens** — well short of the hard limit,
+so a mis-estimate cannot cause a mid-run failure. Every halt stops both arms and is
+logged.
 
 ## Which edits count
 
@@ -97,17 +121,18 @@ The guardrail is what separates them. We state this in advance rather than disco
 it in the results.
 
 **Reverted means:** the revision carries `mw-reverted` when queried **60 minutes**
-after the edit timestamp, via the MediaWiki API (`action=query&prop=revisions&rvprop=tags`).
-A revert that happens later is counted as "not reverted". This cutoff is arbitrary but
-fixed now, and applies identically to both arms.
+after the edit timestamp, via the MediaWiki API
+(`action=query&prop=revisions&rvprop=tags`). A revert that happens later is counted as
+"not reverted". This cutoff is arbitrary but fixed now, and applies identically to
+both arms.
 
 ## How the winner is decided
 
 Flagsmith's Bayesian engine decides. We do not compute our own statistics.
 
-- **Win probability ≥ 95%** on the primary metric → that arm wins.
-- **≤ 5%** → that arm loses.
-- **Anything in between → inconclusive, and we report inconclusive.**
+- **Win probability >= 95%** on the primary metric -> that arm wins.
+- **<= 5%** -> that arm loses.
+- **Anything in between -> inconclusive, and we report inconclusive.**
 
 The guardrail is a veto, not a tiebreaker: an arm that wins the primary but is
 materially worse on `false_alarm` is reported as "won on detection, rejected on noise"
@@ -119,9 +144,12 @@ result in the guardrail. The guardrail is reported descriptively either way.
 **Collection stops 2026-11-28 at 18:00 IST**, whatever the numbers look like at that
 moment. Fixed now so that we cannot stop the moment the result looks pleasing.
 
-Flagsmith will not report until each arm has **≥ 50 identities and ≥ 5 conversions**.
+Flagsmith will not report until each arm has **>= 50 identities and >= 5 conversions**.
 If that floor is unmet at the stop time, the result is reported as **underpowered,
 with no winner declared.**
+
+At the pacing above, two and a half days yields roughly 1,200 edits, ~600 per arm —
+about twelve times the exposure floor.
 
 ## What would invalidate the run
 
@@ -152,7 +180,33 @@ Stated now so they cannot be presented later as discoveries.
 
 ## Amendments
 
-Changes after this file is committed are appended here with a timestamp and whether
-data had already been collected. The text above is never rewritten.
+Changes are appended here with a timestamp and whether data had already been
+collected. **From the first recorded exposure onward, the body above is frozen and
+changes appear only here.**
 
-_(none yet)_
+### 2026-11-26, 01:02 IST — no data collected yet
+
+Groq's published documentation does not state free-tier rate limits, so the first
+version of this document guessed at pacing. The account's own limits page was then
+read, and gives `openai/gpt-oss-120b` and `openai/gpt-oss-20b` identical free-tier
+quotas: 30 requests/minute, 1,000 requests/day, 8,000 tokens/minute, 200,000
+tokens/day.
+
+Three changes followed. All were made before any exposure existed, so they were
+applied to the body above rather than struck through here:
+
+1. **Intake slowed from one edit per 10 seconds to one per 3 minutes.** The original
+   pacing implied roughly 4,300 model calls per day against a budget that supports
+   about 490. It would have exhausted the daily token allowance in under an hour and
+   then failed continuously for the rest of the run.
+2. **A measured token-budget guard was added**, with a self-imposed 150,000-token
+   daily ceiling, placed at intake so that exhausting Arm B's budget also stops Arm A.
+   Without it, Arm A would have run on alone overnight and produced a sample ratio
+   mismatch that voids the comparison.
+3. **Arm B's model changed from `openai/gpt-oss-20b` to `openai/gpt-oss-120b`**,
+   since the free tier grants both the same quota and a larger model makes a negative
+   result harder to dismiss.
+
+The binding limit is tokens per day, not requests per day. That distinction only
+became visible after reading the account's actual limits, and it is the reason this
+amendment exists.
