@@ -9,6 +9,9 @@ scores the conversions. Sixty minutes later Wikipedia tells us who was right.
 
 Built for [Toggle Wars](https://wemakedevs.org), Track 01 — *Test Something Real*.
 
+**→ [Live results](https://maneesh-30.github.io/revertlab/)** — updated as the run goes on.
+Nothing to install, nothing to run.
+
 ---
 
 ## The question this is actually about
@@ -274,6 +277,9 @@ The read-only half of this repo — the monitor, the tally, the calibration scri
 need no keys — runs with **no `.env` at all**. Clone it and look.
 
 ## Status
+
+**[Live results page](https://maneesh-30.github.io/revertlab/)** — regenerated with
+`npm run publish`, no server and no client-side JavaScript.
 
 Collection runs until **2026-11-28 18:00 IST**, fixed in advance so it cannot be
 stopped the moment the numbers look pleasing. Final figures, Flagsmith's own raw API
