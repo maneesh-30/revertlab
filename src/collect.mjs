@@ -1,0 +1,244 @@
+// The collector. Admits one real Wikipedia edit every three minutes, asks
+// Flagsmith which arm it belongs to, runs that arm, and logs the result.
+//
+// ORDER OF OPERATIONS MATTERS AND IS NOT ARBITRARY:
+//
+//   kill switch -> budget -> queue -> evidence -> ASSIGN -> run arm -> log
+//
+// Assignment is last among the gates because asking Flagsmith is what records
+// the exposure. An exposure recorded for an edit we then fail to process is a
+// participant who can never convert, and it biases that arm downward. So every
+// reason to skip is checked BEFORE the exposure exists, and the budget gate
+// asks "could we afford a model call?" regardless of which arm we get, because
+// finding out which arm would mean recording the exposure first.
+//
+//   node src/collect.mjs            run it
+//   node src/collect.mjs --dry-run  exercise everything EXCEPT assignment
+import {
+  TICK_MS, POLL_MS, DIFF_CHARS, STOP_AT, FLAG,
+  ARM_CONTROL, ARM_TREATMENT, MODEL, assertSecrets,
+} from "./config.mjs";
+import { recentQualifyingEdits, fetchChange } from "./wikipedia.mjs";
+import { rulesArm, modelArm } from "./strategies.mjs";
+import * as flagsmith from "./flagsmith.mjs";
+import * as budget from "./budget.mjs";
+import { appendExposure, alreadySeen, stats, LOG_FILE } from "./store.mjs";
+import { reconcilePass } from "./reconcile.mjs";
+
+/** How often to look for edits whose 60-minute window has closed. */
+const RECONCILE_MS = 10 * 60 * 1000;
+
+const DRY = process.argv.includes("--dry-run");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const now = () => new Date().toISOString().replace("T", " ").slice(0, 19);
+const log = (...a) => console.log(now(), ...a);
+
+const queue = [];
+const seen = alreadySeen();
+let admitted = 0;
+let failures = 0;
+
+// --- the poller: keeps the queue topped up --------------------------------
+async function poll() {
+  try {
+    const edits = await recentQualifyingEdits();
+    // oldest first, so the tick takes the first qualifying edit observed
+    // since the last one, as pre-registered
+    for (const e of edits.reverse()) {
+      if (seen.has(e.revid)) continue;
+      seen.add(e.revid);
+      queue.push(e);
+    }
+  } catch (e) {
+    log("poll failed:", e.message);
+  }
+}
+
+// --- one admission --------------------------------------------------------
+async function tick() {
+  if (Date.now() >= STOP_AT.getTime()) {
+    log("STOP_AT reached. Collection is over.");
+    await shutdown(0);
+  }
+
+  // gate 1: the kill switch. Closing it stops BOTH arms, by stopping intake.
+  let open;
+  try {
+    open = await flagsmith.killSwitchOpen();
+  } catch (e) {
+    log("could not read kill switch:", e.message, "- skipping this tick");
+    return;
+  }
+  if (!open) { log("kill switch is CLOSED - skipping"); return; }
+
+  // gate 2: the token budget, applied to both arms alike
+  if (!budget.canAdmit()) {
+    budget.recordHalt();
+    const b = budget.summary();
+    log(`budget exhausted (${b.used}/${b.ceiling}) - skipping. Both arms stop together.`);
+    return;
+  }
+
+  // gate 3: is there anything to admit?
+  const edit = queue.shift();
+  if (!edit) { log("queue empty - nothing qualifying yet"); return; }
+
+  // evidence, before assignment: if we cannot read the diff we must not
+  // record an exposure for an edit we then cannot judge
+  let evidence;
+  try {
+    const ex = await fetchChange(edit.revid, DIFF_CHARS);
+    evidence = ex.text;
+    edit.evidenceChars = ex.text.length;
+    edit.changeParts = ex.added.length + ex.removed.length;
+  } catch (e) {
+    log(`rev ${edit.revid}: diff unavailable (${e.message}) - not admitted`);
+    return;
+  }
+
+  // ---- the point of no return: this records the exposure -----------------
+  let assignment;
+  if (DRY) {
+    assignment = { arm: ARM_CONTROL, inExperiment: true, variant: null, value: "(dry run)" };
+  } else {
+    assignment = await flagsmith.assign(edit.revid);
+    if (!assignment.inExperiment) {
+      log("");
+      log("FATAL: Flagsmith did not enrol this identity.");
+      log(`  flag        ${FLAG}`);
+      log(`  returned    variant=${assignment.variant} value=${assignment.value}`);
+      log(`  why         ${assignment.why ?? "experiment not running, or flag not in an experiment"}`);
+      log("");
+      log("  No exposure was recorded. Every edit processed in this state is");
+      log("  data that silently does not exist, so collection stops here.");
+      log("  Start the experiment on this flag in the Flagsmith dashboard.");
+      await shutdown(1);
+    }
+  }
+
+  const arm = assignment.arm;
+
+  // ---- run the assigned arm ---------------------------------------------
+  const row = {
+    revid: edit.revid, pageid: edit.pageid, title: edit.title,
+    editedAt: edit.timestamp, delta: edit.delta,
+    evidenceChars: edit.evidenceChars, changeParts: edit.changeParts,
+    arm, assignedAt: new Date().toISOString(),
+  };
+
+  try {
+    if (arm === ARM_TREATMENT) {
+      const out = await withRetry(() => modelArm({ title: edit.title, delta: edit.delta, evidence }));
+      row.verdict = out.verdict;
+      row.tokens = out.tokens;
+      budget.record(out.tokens);
+    } else {
+      const out = rulesArm({ delta: edit.delta });
+      row.verdict = out.verdict;
+      row.tokens = 0;
+    }
+  } catch (e) {
+    // A failed call is recorded as a failure, never coerced into a verdict.
+    // The pre-registration voids the run if these exceed 5% of arm B.
+    row.error = e.message;
+    if (e.tokens) budget.record(e.tokens);
+    failures += 1;
+    log(`rev ${edit.revid}: ${arm} arm FAILED - ${e.message}`);
+  }
+
+  // A dry run must never touch the real log. Those rows would be
+  // indistinguishable from collected data afterwards.
+  if (!DRY) appendExposure(row);
+  admitted += 1;
+
+  const b = budget.summary();
+  const mark = row.error ? "ERR " : row.verdict === "SUSPICIOUS" ? "SUS " : "fine";
+  log(
+    `#${String(admitted).padStart(4)} rev ${row.revid} ` +
+    `[${arm.padEnd(5)}] ${mark} ` +
+    `${String(row.delta > 0 ? "+" + row.delta : row.delta).padStart(7)}b ` +
+    `${String(row.tokens ?? 0).padStart(4)}tok ` +
+    `budget ${b.pctUsed}%  ${edit.title.slice(0, 34)}`,
+  );
+
+  // the first few assignments get shouted about, so a one-sided split is
+  // obvious within minutes instead of tomorrow
+  if (admitted <= 6 && !DRY) {
+    const s = stats();
+    const split = Object.entries(s.byArm).map(([k, v]) => `${k}=${v.exposures}`).join(" ");
+    log(`     split so far: ${split}`);
+  }
+}
+
+async function withRetry(fn, attempts = 3) {
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    try { return await fn(); } catch (e) {
+      last = e;
+      // a bad verdict or a truncation will not fix itself; only wait on
+      // transport and rate-limit failures
+      if (!e.status || (e.status !== 429 && e.status < 500)) throw e;
+      const wait = 2000 * (i + 1);
+      log(`  retrying after ${wait}ms (${e.message.slice(0, 60)})`);
+      await sleep(wait);
+    }
+  }
+  throw last;
+}
+
+// --- lifecycle ------------------------------------------------------------
+let stopping = false;
+async function shutdown(code) {
+  if (stopping) return;
+  stopping = true;
+  log("closing Flagsmith: sending buffered events, with retries...");
+  try { if (!DRY) await flagsmith.close(15_000); log("closed cleanly."); }
+  catch (e) { log("CLOSE FAILED - buffered events may be lost:", e.message); }
+  const s = stats();
+  log(`log: ${s.total} rows at ${LOG_FILE}`);
+  for (const [a, v] of Object.entries(s.byArm)) {
+    log(`  ${a}: ${v.exposures} exposures, ${v.suspicious} flagged, ${v.errors} errors`);
+  }
+  process.exit(code);
+}
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => shutdown(0));
+
+// --- start ----------------------------------------------------------------
+console.log("");
+console.log("  revertlab collector" + (DRY ? "  [DRY RUN - no exposures recorded]" : ""));
+console.log("  ------------------------------------------------------------");
+console.log(`  flag          ${FLAG}  (${ARM_CONTROL} vs ${ARM_TREATMENT})`);
+console.log(`  model arm     ${MODEL}`);
+console.log(`  intake        one edit every ${TICK_MS / 60000} min`);
+console.log(`  budget        ${budget.summary().used} / ${budget.summary().ceiling} tokens used today`);
+console.log(`  stops at      ${STOP_AT.toISOString()}`);
+console.log(`  log           ${LOG_FILE}`);
+console.log(`  already have  ${seen.size} edits`);
+console.log("");
+
+assertSecrets();
+if (!DRY) await flagsmith.init();
+
+await poll();
+log(`queued ${queue.length} qualifying edits`);
+
+if (DRY) {
+  // exercise the pipeline a few times, then stop -- no waiting three minutes
+  for (let i = 0; i < 3; i++) await tick();
+  log("dry run complete: nothing was assigned, nothing was logged, no tokens spent");
+  process.exit(0);
+}
+
+setInterval(poll, POLL_MS);
+
+// Catch up on anything left unresolved by a previous run before starting, so a
+// restart never strands conversions.
+async function reconcileSafely() {
+  try { await reconcilePass(); }
+  catch (e) { log("reconcile failed:", e.message, "- will retry next pass"); }
+}
+await reconcileSafely();
+setInterval(reconcileSafely, RECONCILE_MS);
+
+await tick();
+setInterval(tick, TICK_MS);

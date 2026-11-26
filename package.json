@@ -1,0 +1,27 @@
+{
+  "name": "revertlab",
+  "version": "0.1.0",
+  "description": "An A/B test whose answer key comes from Wikipedia, an hour late.",
+  "scripts": {
+    "start": "node src/collect.mjs",
+    "dry": "node src/collect.mjs --dry-run",
+    "reconcile": "node src/reconcile.mjs",
+    "check:flagsmith": "node calibration/flagsmith-check.mjs",
+    "calibrate:supply": "node calibration/supply.mjs",
+    "calibrate:power": "node calibration/power.mjs",
+    "calibrate:window": "node calibration/window.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maneesh-30/revertlab.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/maneesh-30/revertlab/issues"
+  },
+  "homepage": "https://github.com/maneesh-30/revertlab#readme",
+  "dependencies": {
+    "@flagsmith/flagsmith": "^12.6.0"
+  },
+  "private": true
+}

@@ -12,3 +12,6 @@ build/
 # logs and local data
 *.log
 data/raw/
+
+# operational state, not evidence
+data/budget.json
