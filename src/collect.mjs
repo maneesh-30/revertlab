@@ -23,10 +23,13 @@ import { rulesArm, modelArm } from "./strategies.mjs";
 import * as flagsmith from "./flagsmith.mjs";
 import * as budget from "./budget.mjs";
 import { appendExposure, alreadySeen, stats, LOG_FILE } from "./store.mjs";
-import { reconcilePass } from "./reconcile.mjs";
+import { reconcilePass, tally } from "./reconcile.mjs";
+import * as notify from "./notify.mjs";
 
 /** How often to look for edits whose 60-minute window has closed. */
 const RECONCILE_MS = 10 * 60 * 1000;
+/** How often to send a progress report to the phone. */
+const HEARTBEAT_MS = 30 * 60 * 1000;
 
 const DRY = process.argv.includes("--dry-run");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,7 +61,7 @@ async function poll() {
 async function tick() {
   if (Date.now() >= STOP_AT.getTime()) {
     log("STOP_AT reached. Collection is over.");
-    await shutdown(0);
+    await shutdown(0, "reached the pre-registered stop time");
   }
 
   // gate 1: the kill switch. Closing it stops BOTH arms, by stopping intake.
@@ -113,7 +116,7 @@ async function tick() {
       log(`  Expected one of: ${ARM_CONTROL} / ${ARM_TREATMENT} (or Control / Variant_1).`);
       log("  Guessing would silently route every edit to the control strategy");
       log("  and turn this into an A/A test, so collection stops here.");
-      await shutdown(1);
+      await shutdown(1, `unrecognised arm label ${JSON.stringify(assignment.label)}`);
     }
 
     if (!assignment.inExperiment) {
@@ -126,7 +129,7 @@ async function tick() {
       log("  No exposure was recorded. Every edit processed in this state is");
       log("  data that silently does not exist, so collection stops here.");
       log("  Start the experiment on this flag in the Flagsmith dashboard.");
-      await shutdown(1);
+      await shutdown(1, "Flagsmith is not enrolling identities - is the experiment running?");
     }
   }
 
@@ -169,6 +172,7 @@ async function tick() {
   // indistinguishable from collected data afterwards.
   if (!DRY) appendExposure(row);
   admitted += 1;
+  lastEditAt = row.assignedAt;
 
   const b = budget.summary();
   const mark = row.error ? "ERR " : row.verdict === "SUSPICIOUS" ? "SUS " : "fine";
@@ -209,9 +213,27 @@ async function withRetry(fn, attempts = 3) {
 
 // --- lifecycle ------------------------------------------------------------
 let stopping = false;
-async function shutdown(code) {
+let lastEditAt = null;
+
+async function heartbeat() {
+  try {
+    await notify.heartbeat({
+      tally: tally(), budget: budget.summary(), lastEditAt, stopAt: STOP_AT,
+    });
+  } catch (e) { log("heartbeat failed:", e.message); }
+}
+
+async function shutdown(code, reason = "") {
   if (stopping) return;
   stopping = true;
+  // Send this FIRST. If the close below hangs, the alert still got out.
+  if (!DRY) {
+    const t = tally();
+    await notify.died(
+      reason || (code === 0 ? "stopped cleanly" : "exited with an error"),
+      `${t.total} edits collected before stopping`,
+    );
+  }
   log("closing Flagsmith: sending buffered events, with retries...");
   try { if (!DRY) await flagsmith.close(15_000); log("closed cleanly."); }
   catch (e) { log("CLOSE FAILED - buffered events may be lost:", e.message); }
@@ -222,7 +244,20 @@ async function shutdown(code) {
   }
   process.exit(code);
 }
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => shutdown(0));
+for (const sig of ["SIGINT", "SIGTERM"]) {
+  process.on(sig, () => shutdown(0, "stopped by hand"));
+}
+// A crash is the failure most likely to happen unattended, so it must reach
+// the phone too. A hard kill (window closed, reboot) cannot -- nothing is left
+// to send it, which is why the 30-minute heartbeat is the real watchdog.
+process.on("uncaughtException", (e) => {
+  log("UNCAUGHT:", e.stack || e.message);
+  shutdown(1, `crashed: ${e.message}`);
+});
+process.on("unhandledRejection", (e) => {
+  log("UNHANDLED REJECTION:", e?.stack || String(e));
+  shutdown(1, `crashed: ${e?.message ?? String(e)}`);
+});
 
 // --- start ----------------------------------------------------------------
 console.log("");
@@ -251,6 +286,14 @@ if (DRY) {
 }
 
 setInterval(poll, POLL_MS);
+
+if (notify.enabled) {
+  await notify.started(seen.size);
+  setInterval(heartbeat, HEARTBEAT_MS);
+  log(`phone alerts on: heartbeat every ${HEARTBEAT_MS / 60000} min`);
+} else {
+  log("phone alerts off (NTFY_TOPIC is blank in .env)");
+}
 
 // Catch up on anything left unresolved by a previous run before starting, so a
 // restart never strands conversions.
