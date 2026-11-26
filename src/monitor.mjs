@@ -131,10 +131,19 @@ function state() {
     resolvesAt: new Date(Date.parse(r.editedAt) + REVERT_WINDOW_MS).toISOString(),
   }));
 
+  // Rows assigned after their 60-minute revert window had already closed. The
+  // arm was not predicting anything for these -- it was judging a settled
+  // edit. The defect is fixed and recorded as amendment 04; the count is shown
+  // rather than quietly dropped, because the log still contains them.
+  const stale = rows.filter(
+    (r) => Date.parse(r.assignedAt) - Date.parse(r.editedAt) >= REVERT_WINDOW_MS,
+  ).length;
+
   return {
     now: new Date().toISOString(),
     total: t.total,
     arms,
+    stale,
     liveness: liveness(rows),
     baseRate: {
       resolved: resolved.length,

@@ -3,136 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>revertlab</title>
+<title>revertlab · live</title>
+<!--
+  The monitor's front end.
+
+  Reads /api/state every few seconds and draws it. No build step, no bundler,
+  no framework, and deliberately NO WEBFONT: every typeface below is one the
+  machine already has. src/monitor.mjs promises that running this page needs no
+  network and no key, and a font request would quietly break that promise.
+
+  The layout is a scoreboard because the experiment is a comparison. Two arms
+  face each other across a centre line and every bar is drawn to the same
+  scale, so "catches more, but shouts at everything" is a shape rather than a
+  sentence you have to assemble from fourteen numbers.
+
+  Nothing here decides the experiment. Flagsmith's Bayesian engine does that,
+  at the thresholds fixed in PREREGISTRATION.md. This page describes the log.
+-->
 <style>
   :root {
-    --bg: #0b0e14; --panel: #131822; --panel2: #0f141c; --line: #232c3b;
-    --fg: #e6edf3; --dim: #8b98a9; --faint: #5b6675;
-    --good: #3fb950; --bad: #f85149; --warn: #d29922;
-    --rules: #58a6ff; --model: #a371f7;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --bg:#08090d; --panel:#10131b; --panel2:#0c0f16; --line:#1c1f28; --line2:#15181f;
+    --fg:#f2f3f5; --dim:#8b93a5; --faint:#565c6b; --ghost:#3a4051;
+    --rules:#38bdf8; --rules-dim:#7dd3fc;
+    --model:#fb923c; --model-dim:#fdba74;
+    --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    --disp:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Mono","Segoe UI Mono",Consolas,"SF Mono",Menlo,monospace;
   }
-  * { box-sizing: border-box; }
-  html { background: var(--bg); }
+  * { box-sizing:border-box }
+  html { background:var(--bg) }
   body {
-    margin: 0; background: var(--bg); color: var(--fg);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding: 20px 16px 64px;
+    margin:0; background:var(--bg); color:var(--fg);
+    font:15px/1.55 var(--sans); padding:26px 18px 70px;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width: 1180px; margin: 0 auto; }
+  .wrap { max-width:1120px; margin:0 auto }
 
-  /* ---- header ---- */
-  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline; margin-bottom: 6px; }
-  h1 { font: 600 24px/1.2 var(--mono); margin: 0; letter-spacing: -0.3px; }
-  h1 span { color: var(--faint); font-weight: 400; }
-  .hypothesis { color: var(--dim); font-size: 14px; max-width: 62ch; margin: 0 0 22px; }
-  .pulse {
-    display: inline-flex; align-items: center; gap: 7px; font: 500 13px/1 var(--mono);
-    padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
-  .pulse.live .dot { background: var(--good); animation: breathe 2s ease-in-out infinite; }
-  .pulse.slow .dot { background: var(--warn); }
-  .pulse.stalled .dot { background: var(--bad); }
-  .pulse.live { color: var(--good); } .pulse.slow { color: var(--warn); } .pulse.stalled { color: var(--bad); }
-  @keyframes breathe { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+  /* ---------- header ---------- */
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:22px;
+           padding-bottom:20px; border-bottom:1px solid var(--line) }
+  h1 { font:800 21px/1 var(--disp); margin:0; letter-spacing:-.4px; text-transform:uppercase }
+  h1 em { font-style:normal; color:var(--faint); font-weight:600 }
+  .q { margin:9px 0 0; font-size:13.5px; color:var(--dim); max-width:56ch; line-height:1.5 }
+  .pulse { flex:none; display:inline-flex; align-items:center; gap:7px;
+           font:600 11.5px var(--sans); letter-spacing:.07em; text-transform:uppercase;
+           padding:6px 12px; border-radius:99px; border:1px solid var(--line); background:var(--panel);
+           color:var(--faint); white-space:nowrap }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--ghost); display:block; flex:none }
+  .pulse.live   { color:var(--good); background:#34d3991a; border-color:#34d39940 }
+  .pulse.live .dot { background:var(--good); animation:breathe 1.8s ease-in-out infinite }
+  .pulse.slow   { color:var(--warn); background:#fbbf241a; border-color:#fbbf2440 }
+  .pulse.slow .dot { background:var(--warn) }
+  .pulse.stalled{ color:var(--bad);  background:#f871711a; border-color:#f8717140 }
+  .pulse.stalled .dot { background:var(--bad) }
+  @keyframes breathe { 0%,100%{opacity:1} 50%{opacity:.2} }
 
-  /* ---- panels ---- */
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-  .grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
-  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  /* ---------- scoreboard ---------- */
+  .names { display:grid; grid-template-columns:1fr 152px 1fr; align-items:end; margin:24px 0 2px }
+  .nm { font:800 32px/1 var(--disp); letter-spacing:-1px; text-transform:uppercase }
+  .nm.l { text-align:right; color:var(--rules) } .nm.r { color:var(--model) }
+  .sub { font:500 11.5px var(--sans); color:var(--faint); margin-top:6px; letter-spacing:.02em }
+  .sub.l { text-align:right }
+  .vs { text-align:center; font:800 12px var(--disp); color:var(--ghost);
+        letter-spacing:.12em; padding-bottom:9px }
 
-  .arm { padding: 18px 20px; position: relative; overflow: hidden; }
-  .arm::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); }
-  .arm h2 { margin: 0 0 2px; font: 600 17px/1 var(--mono); color: var(--c); }
-  .arm .sub { color: var(--faint); font: 12px/1.4 var(--mono); margin-bottom: 16px; }
-  .big { display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 16px; }
-  .big div { min-width: 92px; }
-  .big b { display: block; font: 600 30px/1.1 var(--mono); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
-  .big small { color: var(--dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; }
-  .rows { font: 13px/1.9 var(--mono); border-top: 1px solid var(--line); padding-top: 10px; }
-  .rows div { display: flex; justify-content: space-between; gap: 12px; }
-  .rows span:first-child { color: var(--dim); }
-  .rows span:last-child { font-variant-numeric: tabular-nums; }
+  .row { display:grid; grid-template-columns:1fr 152px 1fr; align-items:center;
+         padding:14px 0; border-top:1px solid var(--line2) }
+  .side { display:flex; align-items:center; gap:11px; min-width:0 }
+  .side.l { flex-direction:row-reverse }
+  .track { flex:1 1 auto; height:28px; position:relative; min-width:0 }
+  .fill { position:absolute; top:0; height:28px; border-radius:4px; transition:width .45s ease }
+  .side.l .fill { right:0; background:linear-gradient(270deg,var(--rules),#0ea5e9) }
+  .side.r .fill { left:0;  background:linear-gradient(90deg,var(--model),#f97316) }
+  .mark { position:absolute; top:-4px; height:36px; width:1px; background:var(--ghost) }
+  .mark::after { content:attr(data-t); position:absolute; top:-13px; font:500 9px var(--mono);
+                 color:var(--ghost); white-space:nowrap }
+  .side.l .mark::after { right:3px } .side.r .mark::after { left:3px }
+  .val { flex:none; font:700 24px/1 var(--disp); font-variant-numeric:tabular-nums;
+         letter-spacing:-.5px }
+  .side.l .val { color:var(--rules-dim) } .side.r .val { color:var(--model-dim) }
+  .metric { text-align:center; padding:0 4px }
+  .metric b { display:block; font:600 11px var(--sans); letter-spacing:.07em;
+              text-transform:uppercase; color:var(--dim) }
+  .metric span { display:block; font:400 10px var(--sans); color:var(--ghost); margin-top:2px }
+  .metric .pri { color:var(--good) } .metric .grd { color:var(--warn) }
 
-  .bar { height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; margin: 14px 0 6px; border: 1px solid var(--line); }
-  .bar i { display: block; height: 100%; background: var(--c); transition: width .5s ease; }
-  .barlabel { font: 12px/1 var(--mono); color: var(--dim); display: flex; justify-content: space-between; }
+  /* ---------- verdict ---------- */
+  .verdict { margin-top:22px; background:var(--panel); border:1px solid var(--line);
+             border-radius:10px; padding:17px 19px; display:flex; gap:17px;
+             align-items:center; flex-wrap:wrap }
+  .badge { flex:none; font:800 11.5px var(--disp); letter-spacing:.1em; text-transform:uppercase;
+           padding:7px 13px; border-radius:6px }
+  .badge.early { color:var(--warn); background:#fbbf2417; border:1px solid #fbbf2440 }
+  .badge.open  { color:var(--warn); background:#fbbf2417; border:1px solid #fbbf2440 }
+  .verdict p { margin:0; font-size:13.5px; color:var(--dim); line-height:1.6; flex:1; min-width:290px }
+  .verdict b { color:var(--fg); font-weight:600 }
 
-  /* ---- strip ---- */
-  .strip { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 14px; }
-  .strip > div { flex: 1 1 160px; padding: 14px 18px; border-right: 1px solid var(--line); }
-  .strip > div:last-child { border-right: 0; }
-  .strip b { display: block; font: 600 21px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
-  .strip small { color: var(--dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; }
-  .strip em { font-style: normal; color: var(--faint); font: 12px/1.4 var(--mono); }
+  /* ---------- strip ---------- */
+  .strip { display:grid; grid-template-columns:repeat(6,1fr); margin-top:14px;
+           background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden }
+  .strip > div { padding:13px 15px; border-right:1px solid var(--line) }
+  .strip > div:last-child { border-right:0 }
+  .strip b { display:block; font:700 19px/1.2 var(--disp); font-variant-numeric:tabular-nums;
+             letter-spacing:-.4px }
+  .strip u { text-decoration:none; display:block; font:600 9.5px var(--sans); letter-spacing:.08em;
+             text-transform:uppercase; color:var(--faint); margin:4px 0 2px }
+  .strip em { font-style:normal; font:400 10.5px var(--mono); color:var(--ghost) }
+  @media (max-width:980px){ .strip{ grid-template-columns:repeat(3,1fr) }
+    .strip > div:nth-child(3){ border-right:0 } }
+  @media (max-width:620px){ .strip{ grid-template-columns:1fr 1fr }
+    .strip > div:nth-child(odd){ border-right:1px solid var(--line) }
+    .strip > div:nth-child(even){ border-right:0 }
+    .names,.row{ grid-template-columns:1fr 112px 1fr }
+    .nm{ font-size:24px } .val{ font-size:19px }
+    header{ flex-direction:column; gap:14px } }
 
-  .note { padding: 12px 18px; font: 13px/1.6 var(--mono); color: var(--warn); border-top: 1px solid var(--line); }
+  /* ---------- play-by-play ---------- */
+  h3 { font:600 10.5px var(--sans); letter-spacing:.1em; text-transform:uppercase;
+       color:var(--faint); margin:26px 0 9px }
+  h3 i { font-style:normal; color:var(--ghost); text-transform:none; letter-spacing:0; font-weight:400 }
+  .feedbox { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:auto }
+  table { width:100%; border-collapse:collapse; font:13px/1.45 var(--sans) }
+  thead th { text-align:left; padding:10px 12px; color:var(--faint); font:600 9.5px var(--sans);
+             letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--line);
+             position:sticky; top:0; background:var(--panel); white-space:nowrap }
+  tbody td { padding:8px 12px; border-bottom:1px solid var(--line2); white-space:nowrap;
+             vertical-align:middle }
+  tbody tr:last-child td { border-bottom:0 }
+  tbody tr:hover { background:var(--panel2) }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; font-family:var(--mono); font-size:11.5px }
+  td.t { font:400 11.5px var(--mono); color:var(--faint) }
+  td.art { white-space:normal; max-width:280px }
+  td.art a { color:var(--dim); text-decoration:none; border-bottom:1px solid var(--line) }
+  td.art a:hover { color:var(--fg); border-bottom-color:var(--dim) }
+  .chip { display:inline-block; padding:2px 8px; border-radius:4px;
+          font:700 9.5px var(--sans); letter-spacing:.06em; text-transform:uppercase }
+  .chip.rules { color:var(--rules); background:#38bdf81c }
+  .chip.model { color:var(--model); background:#fb923c1c }
+  .said-sus { color:var(--warn); font-weight:600 }
+  .said-fine { color:var(--ghost) }
+  .o { font:600 11px var(--sans); letter-spacing:.03em }
+  .o-caught { color:var(--good) } .o-missed { color:var(--bad) }
+  .o-false { color:var(--warn) } .o-quiet { color:var(--ghost) }
+  .o-pending { color:var(--faint) } .o-unknown { color:var(--ghost); font-style:italic }
+  .tail { color:var(--ghost); font-weight:400 }
+  .err { color:var(--bad) }
+  @keyframes flashchg { from{background:#34d39926} to{background:transparent} }
+  @keyframes flashnew { from{background:#38bdf82e} to{background:transparent} }
+  tr.changed { animation:flashchg 2.4s ease-out }
+  tr.fresh { animation:flashnew 2.4s ease-out }
 
-  /* ---- feed ---- */
-  h3 { font: 600 13px/1 var(--mono); text-transform: uppercase; letter-spacing: .09em; color: var(--dim); margin: 26px 0 10px; }
-  table { width: 100%; border-collapse: collapse; font: 13px/1.5 var(--mono); }
-  thead th {
-    text-align: left; padding: 9px 10px; color: var(--faint); font-weight: 500; font-size: 11px;
-    text-transform: uppercase; letter-spacing: .07em; border-bottom: 1px solid var(--line);
-    position: sticky; top: 0; background: var(--panel);
-  }
-  tbody td { padding: 8px 10px; border-bottom: 1px solid var(--panel2); white-space: nowrap; }
-  tbody tr:hover { background: var(--panel2); }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.title { white-space: normal; max-width: 300px; color: var(--dim); }
-  td.title a { color: var(--dim); text-decoration: none; border-bottom: 1px dotted var(--faint); }
-  td.title a:hover { color: var(--fg); }
-  .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 600; }
-  .tag.rules { color: var(--rules); background: #58a6ff1f; }
-  .tag.model { color: var(--model); background: #a371f71f; }
-  .v-sus { color: var(--warn); font-weight: 600; }
-  .v-fine { color: var(--faint); }
-  .o-caught { color: var(--good); font-weight: 600; }
-  .o-missed { color: var(--bad); font-weight: 600; }
-  .o-false { color: var(--warn); }
-  .o-quiet { color: var(--faint); }
-  .o-pending { color: var(--dim); }
-  .o-unknown { color: var(--faint); font-style: italic; }
-  @keyframes flash { from { background: #3fb95026; } to { background: transparent; } }
-  tr.changed { animation: flash 2.4s ease-out; }
-  @keyframes flashnew { from { background: #58a6ff2e; } to { background: transparent; } }
-  tr.fresh { animation: flashnew 2.4s ease-out; }
-
-  footer { margin-top: 30px; color: var(--faint); font: 12px/1.9 var(--mono); }
-  footer code { color: var(--dim); }
-  footer .cols { display: grid; gap: 4px 28px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .err { color: var(--bad); }
+  footer { margin-top:26px; color:var(--faint); font:12px/1.85 var(--mono) }
+  footer code { color:var(--dim) }
+  footer .cols { display:grid; gap:3px 26px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)) }
+  footer .say { margin-top:11px; font:13px/1.6 var(--sans); color:var(--faint); max-width:72ch }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header>
-    <h1>revertlab<span>/monitor</span></h1>
+    <div>
+      <h1>revertlab <em>/ live</em></h1>
+      <p class="q">Can a language model spot a Wikipedia edit that is about to be reverted
+        better than three lines of byte-count rules? Flagsmith assigns every real edit to an
+        arm; Wikipedia grades the call 60 minutes later and has no idea it is being tested.</p>
+    </div>
     <span class="pulse" id="pulse"><span class="dot"></span><span id="pulsetext">connecting</span></span>
   </header>
-  <p class="hypothesis">
-    Does a language model spot a Wikipedia edit that is about to be reverted better than
-    three lines of byte-count rules? Every row below is a real anonymous edit to a real
-    article, assigned to an arm by Flagsmith, judged immediately, and graded 60 minutes
-    later against what Wikipedia actually did.
-  </p>
 
-  <div class="grid" id="arms"></div>
+  <div id="board"></div>
+  <div id="verdict"></div>
+  <div class="strip" id="strip"></div>
 
-  <div class="panel strip" id="strip"></div>
-  <div class="panel" id="notepanel" hidden><div class="note" id="note"></div></div>
-
-  <h3>Live feed <span style="color:var(--faint);text-transform:none;letter-spacing:0">— newest first, click a revision to verify it on Wikipedia</span></h3>
-  <div class="panel" style="overflow:auto">
+  <h3>Play-by-play <i>— newest first, click an article to check the diff on Wikipedia</i></h3>
+  <div class="feedbox">
     <table>
       <thead><tr>
-        <th>assigned</th><th>arm</th><th>said</th><th>outcome</th>
-        <th class="num">bytes</th><th class="num" title="how old the edit already was when we assigned it">age</th>
-        <th class="num">tok</th><th>article</th><th>flagsmith</th>
+        <th>time</th><th>arm</th><th>said</th><th>outcome</th>
+        <th class="n">bytes</th>
+        <th class="n" title="how old the edit already was when it was assigned">age</th>
+        <th class="n">tok</th><th>article</th><th>flagsmith</th>
       </tr></thead>
-      <tbody id="feed"><tr><td colspan="9" style="color:var(--faint);padding:18px 10px">loading…</td></tr></tbody>
+      <tbody id="feed"><tr><td colspan="9" style="color:var(--ghost);padding:18px 12px">loading…</td></tr></tbody>
     </table>
   </div>
 
@@ -140,10 +194,10 @@
 </div>
 
 <script>
-const pct = (x, d = 0) => x == null ? "—" : (x * 100).toFixed(d) + "%";
-const n = (x) => x == null ? "—" : x.toLocaleString();
+const pct  = (x, d = 0) => x == null ? "—" : (x * 100).toFixed(d) + "%";
+const n    = (x) => x == null ? "—" : x.toLocaleString();
 const hhmmss = (iso) => iso ? iso.slice(11, 19) : "—";
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc  = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
 function human(ms) {
   if (ms == null) return "—";
@@ -157,34 +211,103 @@ function human(ms) {
 let prev = new Map();
 let first = true;
 
-function armCard(name, a, cfg, colorVar) {
-  const floor = cfg.floor;
-  const have = a ? a.exposures : 0;
-  const which = name === cfg.control ? "Control" : "Variant_1";
+/**
+ * One scoreboard row: the same quantity for both arms, drawn to ONE scale.
+ *
+ * Counts are scaled against the larger of the two, so the shorter bar is
+ * honestly short. Rates are scaled against 100%, because a rate shrunk to fit
+ * its neighbour would make 31% and 33% look like a landslide.
+ *
+ * A null value (no flags yet, so no precision) draws no bar at all and prints
+ * a dash. Zero and "undefined" are different claims and must not look alike.
+ */
+function row(label, note, lv, rv, mode, markAt) {
+  const scale = mode === "pct" ? 1 : Math.max(lv ?? 0, rv ?? 0, 1);
+  const w = (v) => {
+    if (v == null) return 0;
+    const p = (v / scale) * 100;
+    // never let a real, non-zero value vanish entirely
+    return p > 0 && p < 1.2 ? 1.2 : p;
+  };
+  const show = (v) => v == null ? "—" : mode === "pct" ? pct(v, v < 0.1 ? 1 : 0) : n(v);
+  const markFor = (sideLeft) => markAt == null ? "" :
+    `<u class="mark" style="${sideLeft ? "right" : "left"}:${(markAt * 100).toFixed(1)}%"
+        data-t="chance ${pct(markAt, 0)}"></u>`;
   return `
-    <div class="panel arm" style="--c:var(--${colorVar})">
-      <h2>${esc(name)}</h2>
-      <div class="sub">
-        ${name === cfg.treatment ? esc(cfg.model) : "delta &lt;= -500 bytes, or |delta| &gt;= 1000"}
-        &nbsp;·&nbsp; flagsmith: ${which}
+    <div class="row">
+      <div class="side l">
+        <div class="track"><i class="fill" style="width:${w(lv).toFixed(1)}%"></i>${markFor(true)}</div>
+        <b class="val">${show(lv)}</b>
       </div>
-      <div class="big">
-        <div><b>${pct(a && a.precision)}</b><small>precision</small></div>
-        <div><b>${pct(a && a.recall)}</b><small>recall</small></div>
-        <div><b>${pct(a && a.flagRate)}</b><small>flag rate</small></div>
+      <div class="metric"><b>${label}</b><span>${note}</span></div>
+      <div class="side r">
+        <div class="track"><i class="fill" style="width:${w(rv).toFixed(1)}%"></i>${markFor(false)}</div>
+        <b class="val">${show(rv)}</b>
       </div>
-      <div class="rows">
-        <div><span>exposures</span><span>${n(have)}</span></div>
-        <div><span>flagged</span><span>${n(a && a.flagged)}</span></div>
-        <div><span>caught a revert &nbsp;<em style="color:var(--good);font-style:normal">primary</em></span><span>${n(a && a.caught_revert)}</span></div>
-        <div><span>false alarms &nbsp;<em style="color:var(--warn);font-style:normal">guardrail</em></span><span>${n(a && a.false_alarm)}</span></div>
-        <div><span>reverts it missed</span><span>${n(a && a.missedReverts)}</span></div>
-        <div><span>correctly quiet</span><span>${n(a && a.correctlyQuiet)}</span></div>
-        <div><span>errors</span><span class="${a && a.errors ? "err" : ""}">${n(a && a.errors)}</span></div>
-      </div>
-      <div class="bar"><i style="width:${Math.min(100, have / floor * 100)}%"></i></div>
-      <div class="barlabel"><span>${have} of ${floor} exposures</span><span>${have >= floor ? "floor cleared" : "reporting floor"}</span></div>
     </div>`;
+}
+
+function board(s) {
+  const cfg = s.config;
+  const L = s.arms[cfg.control]   || {};
+  const R = s.arms[cfg.treatment] || {};
+  const base = s.baseRate.rate;
+
+  return `
+    <div class="names">
+      <div>
+        <div class="nm l">${esc(cfg.control)}</div>
+        <div class="sub l">delta ≤ −500 bytes, or |delta| ≥ 1000 &nbsp;·&nbsp; ${n(L.exposures)} seen</div>
+      </div>
+      <div class="vs">VS</div>
+      <div>
+        <div class="nm r">${esc(cfg.treatment)}</div>
+        <div class="sub">${esc(cfg.model)} &nbsp;·&nbsp; ${n(R.exposures)} seen</div>
+      </div>
+    </div>
+    ${row("Caught", "<span class='pri'>primary metric</span>", L.caught_revert, R.caught_revert, "count")}
+    ${row("False alarms", "<span class='grd'>guardrail · lower is better</span>", L.false_alarm, R.false_alarm, "count")}
+    ${row("Reverts missed", "said fine, got reverted", L.missedReverts, R.missedReverts, "count")}
+    ${row("Precision", "when it shouts, how often right", L.precision, R.precision, "pct", base)}
+    ${row("Recall", "of all reverts, how many caught", L.recall, R.recall, "pct")}
+    ${row("Shout rate", "how much of the stream it flags", L.flagRate, R.flagRate, "pct")}`;
+}
+
+/**
+ * The honest sentence under the board.
+ *
+ * It never names a winner. Flagsmith's Bayesian engine decides the experiment
+ * at the pre-registered thresholds; this page only describes the log, and
+ * saying otherwise here would be the exact mistake the pre-registration
+ * exists to prevent.
+ */
+function verdict(s) {
+  const cfg = s.config;
+  const L = s.arms[cfg.control]   || {};
+  const R = s.arms[cfg.treatment] || {};
+  const under = [cfg.control, cfg.treatment]
+    .filter((k) => !s.arms[k] || s.arms[k].exposures < cfg.floor);
+
+  if (under.length) {
+    return `<div class="verdict">
+      <span class="badge early">Too early to read</span>
+      <p><b>${under.join(" and ")}</b> ${under.length > 1 ? "are" : "is"} still below the
+        pre-registered reporting floor of <b>${cfg.floor} exposures</b> per arm. Flagsmith will
+        not report a result until both clear it, and neither will this page.</p>
+    </div>`;
+  }
+
+  const lSeen = (L.caught_revert || 0) + (L.missedReverts || 0);
+  const rSeen = (R.caught_revert || 0) + (R.missedReverts || 0);
+  return `<div class="verdict">
+    <span class="badge open">No winner yet</span>
+    <p><b>${esc(cfg.treatment)}</b> caught <b>${n(R.caught_revert)} of the ${n(rSeen)}</b> reverts it
+      was shown; <b>${esc(cfg.control)}</b> caught <b>${n(L.caught_revert)} of ${n(lSeen)}</b>.
+      But ${esc(cfg.treatment)} reaches that by flagging <b>${pct(R.flagRate)}</b> of everything —
+      ${n(R.false_alarm)} false alarms against the guardrail, versus ${n(L.false_alarm)}.
+      Chance alone scores <b>${pct(s.baseRate.rate, 1)}</b> precision here.
+      Flagsmith's Bayesian engine calls this at 95%, not this page.</p>
+  </div>`;
 }
 
 function render(s) {
@@ -194,43 +317,35 @@ function render(s) {
   const p = document.getElementById("pulse");
   p.className = "pulse " + s.liveness.state;
   document.getElementById("pulsetext").textContent = {
-    live: "collecting · last edit " + human(s.liveness.sinceMs),
-    slow: "quiet for " + human(s.liveness.sinceMs),
-    stalled: "STALLED · nothing for " + human(s.liveness.sinceMs),
+    live:    "collecting · last edit " + human(s.liveness.sinceMs),
+    slow:    "quiet for " + human(s.liveness.sinceMs),
+    stalled: "stalled · nothing for " + human(s.liveness.sinceMs),
     waiting: "no edits yet",
   }[s.liveness.state];
 
-  // --- arms
-  document.getElementById("arms").innerHTML =
-    armCard(cfg.control, s.arms[cfg.control], cfg, "rules") +
-    armCard(cfg.treatment, s.arms[cfg.treatment], cfg, "model");
+  document.getElementById("board").innerHTML = board(s);
+  document.getElementById("verdict").innerHTML = verdict(s);
 
   // --- strip
   const hrs = (Date.parse(cfg.stopAt) - Date.now()) / 3600e3;
+  const errs = Object.values(s.arms).reduce((a, x) => a + (x.errors || 0), 0);
+  const modelExp = (s.arms[cfg.treatment] || {}).exposures || 0;
+  const errPct = modelExp ? errs / modelExp : 0;
+  const stalePct = s.total ? (s.stale || 0) / s.total : 0;
   document.getElementById("strip").innerHTML = `
-    <div><b>${n(s.total)}</b><small>edits collected</small></div>
-    <div><b>${pct(s.baseRate.rate, 1)}</b><small>base revert rate</small>
+    <div><b>${n(s.total)}</b><u>edits collected</u><em>${n(s.pending)} awaiting grade</em></div>
+    <div><b>${pct(s.baseRate.rate, 1)}</b><u>base revert rate</u>
       <em>${s.baseRate.reverted} of ${s.baseRate.resolved} graded</em></div>
-    <div><b>${n(s.pending)}</b><small>awaiting grading</small>
-      <em>${cfg.windowMinutes} min after each edit</em></div>
-    <div><b>${pct(s.budget.pctUsed / 100, 1)}</b><small>token budget</small>
+    <div><b style="color:${stalePct > 0.05 ? "var(--warn)" : "var(--fg)"}">${pct(stalePct, 1)}</b>
+      <u>assigned past window</u><em>${n(s.stale)} rows · amendment 04</em></div>
+    <div><b style="color:${errPct > 0.05 ? "var(--bad)" : "var(--fg)"}">${pct(errPct, 1)}</b>
+      <u>failed model calls</u><em>void above 5%</em></div>
+    <div><b>${pct(s.budget.pctUsed / 100, 1)}</b><u>token budget</u>
       <em>${n(s.budget.used)} / ${n(s.budget.ceiling)}</em></div>
-    <div><b>${hrs > 0 ? hrs.toFixed(1) + " h" : "over"}</b><small>until stop</small>
+    <div><b>${hrs > 0 ? hrs.toFixed(1) + " h" : "over"}</b><u>until stop</u>
       <em>${esc(cfg.stopAt.slice(0, 16).replace("T", " "))}Z</em></div>`;
 
-  // --- the honest caveat, shown until both arms clear the floor
-  const under = [cfg.control, cfg.treatment]
-    .filter((k) => !s.arms[k] || s.arms[k].exposures < cfg.floor);
-  const np = document.getElementById("notepanel");
-  if (under.length) {
-    np.hidden = false;
-    document.getElementById("note").textContent =
-      "Too early to read. " + under.join(" and ") +
-      " below the pre-registered reporting floor of " + cfg.floor +
-      " exposures per arm. No conclusion is drawn before the stop time.";
-  } else np.hidden = true;
-
-  // --- feed
+  // --- play-by-play
   const body = s.feed.map((r) => {
     const key = r.revid;
     const sig = (r.outcome ?? "") + "|" + (r.verdict ?? "") + "|" + (r.error ?? "");
@@ -238,53 +353,50 @@ function render(s) {
     const cls = first ? "" : was === undefined ? "fresh" : was !== sig ? "changed" : "";
     prev.set(key, sig);
 
-    let said = r.error
-      ? `<span class="err">failed</span>`
-      : r.verdict === "SUSPICIOUS" ? `<span class="v-sus">SUSPICIOUS</span>`
-      : `<span class="v-fine">fine</span>`;
+    const said = r.error ? `<span class="err">failed</span>`
+      : r.verdict === "SUSPICIOUS" ? `<span class="said-sus">suspicious</span>`
+      : `<span class="said-fine">fine</span>`;
 
     let out;
-    if (r.error) out = `<span class="o-unknown">not counted</span>`;
+    if (r.error) out = `<span class="o o-unknown">not counted</span>`;
     else if (r.outcome === null) {
       const left = Math.round((Date.parse(r.resolvesAt) - Date.now()) / 60000);
-      out = left > 0
-        ? `<span class="o-pending">grading in ${left} min</span>`
-        : `<span class="o-pending">grading next pass</span>`;
-    } else if (r.outcome === "unknown") out = `<span class="o-unknown">unreadable</span>`;
+      out = `<span class="o o-pending">${left > 0 ? "grading in " + left + " min" : "grading next pass"}</span>`;
+    } else if (r.outcome === "unknown") out = `<span class="o o-unknown">unreadable</span>`;
     else if (r.outcome === "reverted") {
-      const by = r.revertedBy ? ` by ${r.revertedBy}` : "";
-      const mins = r.revertMinutes != null ? ` after ${r.revertMinutes}m` : "";
+      const by = r.revertedBy ? " by " + r.revertedBy : "";
+      const mins = r.revertMinutes != null ? " after " + r.revertMinutes + "m" : "";
       out = r.verdict === "SUSPICIOUS"
-        ? `<span class="o-caught">✓ caught</span><span class="o-quiet">${esc(by + mins)}</span>`
-        : `<span class="o-missed">✗ missed</span><span class="o-quiet">${esc(by + mins)}</span>`;
+        ? `<span class="o o-caught">caught</span><span class="tail">${esc(by + mins)}</span>`
+        : `<span class="o o-missed">missed</span><span class="tail">${esc(by + mins)}</span>`;
     } else {
       out = r.verdict === "SUSPICIOUS"
-        ? `<span class="o-false">✗ false alarm</span>`
-        : `<span class="o-quiet">· quiet</span>`;
+        ? `<span class="o o-false">false alarm</span>`
+        : `<span class="o o-quiet">quiet</span>`;
     }
 
-    // How stale the edit already was when we assigned it. Shown, not hidden:
-    // intake is capped at one edit per tick while qualifying edits arrive
-    // faster, so this number grows, and once it passes the revert window the
-    // arm is no longer predicting anything -- it is judging a settled edit.
+    // How stale the edit already was when it was assigned. Shown, never hidden:
+    // once this passes the revert window the arm was not predicting anything,
+    // it was judging a settled edit. That defect is amendment 04.
     const ageMin = Math.round((Date.parse(r.assignedAt) - Date.parse(r.editedAt)) / 60000);
+    const stale = ageMin >= cfg.windowMinutes;
 
     return `<tr class="${cls}">
-      <td>${hhmmss(r.assignedAt)}</td>
-      <td><span class="tag ${r.arm === cfg.treatment ? "model" : "rules"}">${esc(r.arm)}</span></td>
+      <td class="t">${hhmmss(r.assignedAt)}</td>
+      <td><span class="chip ${r.arm === cfg.treatment ? "model" : "rules"}">${esc(r.arm)}</span></td>
       <td>${said}</td>
       <td>${out}</td>
-      <td class="num">${r.delta > 0 ? "+" + r.delta : r.delta}</td>
-      <td class="num" style="color:${ageMin >= cfg.windowMinutes ? "var(--warn)" : "var(--faint)"}"
-          title="${ageMin >= cfg.windowMinutes ? "already past its revert window when assigned" : ""}">${ageMin}m</td>
-      <td class="num" style="color:var(--faint)">${r.tokens || ""}</td>
-      <td class="title"><a href="https://en.wikipedia.org/w/index.php?diff=${r.revid}"
+      <td class="n">${r.delta > 0 ? "+" + r.delta : r.delta}</td>
+      <td class="n" style="color:${stale ? "var(--warn)" : "var(--ghost)"}"
+          title="${stale ? "already past its revert window when assigned" : ""}">${ageMin}m</td>
+      <td class="n" style="color:var(--ghost)">${r.tokens || ""}</td>
+      <td class="art"><a href="https://en.wikipedia.org/w/index.php?diff=${r.revid}"
          target="_blank" rel="noreferrer noopener">${esc(r.title)}</a></td>
-      <td style="color:var(--faint)">${esc(r.flagsmithVariant ?? "—")} → ${esc(r.flagsmithValue ?? "—")}</td>
+      <td style="color:var(--ghost);font:400 11px var(--mono)">${esc(r.flagsmithVariant ?? "—")} → ${esc(r.flagsmithValue ?? "—")}</td>
     </tr>`;
   }).join("");
   document.getElementById("feed").innerHTML = body ||
-    `<tr><td colspan="9" style="color:var(--faint);padding:18px 10px">no edits yet — the first lands within ${cfg.tickMinutes} minutes</td></tr>`;
+    `<tr><td colspan="9" style="color:var(--ghost);padding:18px 12px">no edits yet — the first lands within ${cfg.tickMinutes} minutes</td></tr>`;
   first = false;
 
   // --- footer: the pre-registered settings, so the page can be checked
@@ -300,10 +412,10 @@ function render(s) {
       <div>revert window &nbsp;<code>${cfg.windowMinutes} min after the edit</code></div>
       <div>model calls &nbsp;<code>${n(s.budget.calls)}</code>, budget halts <code>${n(s.budget.halts)}</code></div>
     </div>
-    <div style="margin-top:10px">
-      Every number on this page is recomputed from <code>data/edits.jsonl</code> on each
-      refresh. Nothing is cached and nothing is written. Paste any revision id into
-      Wikipedia to check the row yourself.
+    <div class="say">
+      Every number here is recomputed from <code>data/edits.jsonl</code> on each refresh.
+      Nothing is cached, nothing is written, and no key is needed to run this page.
+      Paste any revision id into Wikipedia to check the row yourself.
     </div>`;
 }
 
