@@ -11,7 +11,9 @@
 import { appendFileSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOG_PATH } from "./config.mjs";
+import { LOG_PATH, METRIC_PRIMARY, METRIC_GUARDRAIL } from "./config.mjs";
+
+const SUSPICIOUS = "SUSPICIOUS";
 
 const path = fileURLToPath(LOG_PATH);
 
@@ -74,3 +76,47 @@ export function stats() {
 }
 
 export const LOG_FILE = path;
+
+/**
+ * Counts for the monitor and the final write-up.
+ *
+ * It lives here, next to the log, rather than in reconcile.mjs, because
+ * counting is a pure function of the log and must not require a Flagsmith
+ * client, a network, or an API key. That is what lets the monitor -- and
+ * anyone who clones this repository with no keys at all -- recompute every
+ * published number from data/edits.jsonl alone.
+ *
+ * The four outcomes of a resolved row are mutually exclusive and exhaustive:
+ *
+ *   caught_revert    flagged it, and it really was reverted      (primary)
+ *   false_alarm      flagged it, and it was not reverted         (guardrail)
+ *   missedReverts    said FINE, and it was reverted
+ *   correctlyQuiet   said FINE, and it was not reverted
+ *
+ * Errored rows are counted and then skipped: a failed model call is never
+ * coerced into a verdict, so it cannot belong to any of the four.
+ */
+export function tally() {
+  const rows = readAll();
+  const arms = {};
+  for (const r of rows) {
+    const a = (arms[r.arm] ??= {
+      exposures: 0, flagged: 0, errors: 0, pending: 0,
+      caught_revert: 0, false_alarm: 0, unknown: 0,
+      missedReverts: 0, correctlyQuiet: 0,
+      botReverts: 0, humanReverts: 0,
+    });
+    a.exposures += 1;
+    if (r.error) { a.errors += 1; continue; }
+    if (r.verdict === SUSPICIOUS) a.flagged += 1;
+    if (r.outcome === undefined) { a.pending += 1; continue; }
+    if (r.outcome === "unknown") { a.unknown += 1; continue; }
+    if (r.conversion === METRIC_PRIMARY) a.caught_revert += 1;
+    else if (r.conversion === METRIC_GUARDRAIL) a.false_alarm += 1;
+    else if (r.outcome === "reverted") a.missedReverts += 1;   // said FINE, was reverted
+    else a.correctlyQuiet += 1;                                 // said FINE, was not
+    if (r.revertedBy === "bot") a.botReverts += 1;
+    if (r.revertedBy === "human") a.humanReverts += 1;
+  }
+  return { total: rows.length, arms };
+}

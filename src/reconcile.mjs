@@ -19,7 +19,12 @@ import {
 } from "./config.mjs";
 import { revertedMap, findReverter } from "./wikipedia.mjs";
 import * as flagsmith from "./flagsmith.mjs";
-import { readAll, rewriteAll } from "./store.mjs";
+import { readAll, rewriteAll, tally } from "./store.mjs";
+
+// Re-exported so existing callers keep working. The implementation moved to
+// store.mjs: counting the log needs no Flagsmith client, and the monitor must
+// be able to do it without one.
+export { tally };
 
 const SUSPICIOUS = "SUSPICIOUS";
 
@@ -92,32 +97,6 @@ export async function reconcilePass({ verbose = true, traceReverters = true } = 
 
   say(`  reconcile: resolved ${pending.length} (${reverted} reverted, ${unknown} unknown), fired ${fired} conversions`);
   return { resolved: pending.length, fired, reverted, unknown };
-}
-
-/** Counts for the monitor and the final write-up. */
-export function tally() {
-  const rows = readAll();
-  const arms = {};
-  for (const r of rows) {
-    const a = (arms[r.arm] ??= {
-      exposures: 0, flagged: 0, errors: 0, pending: 0,
-      caught_revert: 0, false_alarm: 0, unknown: 0,
-      missedReverts: 0, correctlyQuiet: 0,
-      botReverts: 0, humanReverts: 0,
-    });
-    a.exposures += 1;
-    if (r.error) { a.errors += 1; continue; }
-    if (r.verdict === SUSPICIOUS) a.flagged += 1;
-    if (r.outcome === undefined) { a.pending += 1; continue; }
-    if (r.outcome === "unknown") { a.unknown += 1; continue; }
-    if (r.conversion === METRIC_PRIMARY) a.caught_revert += 1;
-    else if (r.conversion === METRIC_GUARDRAIL) a.false_alarm += 1;
-    else if (r.outcome === "reverted") a.missedReverts += 1;   // said FINE, was reverted
-    else a.correctlyQuiet += 1;                                 // said FINE, was not
-    if (r.revertedBy === "bot") a.botReverts += 1;
-    if (r.revertedBy === "human") a.humanReverts += 1;
-  }
-  return { total: rows.length, arms };
 }
 
 // --- CLI ------------------------------------------------------------------

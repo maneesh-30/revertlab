@@ -58,7 +58,18 @@ export const RC_PARAMS = {
 function readEnv() {
   const out = {};
   const path = new URL("../.env", import.meta.url);
-  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+  let text;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    // No .env file. The collector cannot run without one, and assertSecrets()
+    // below says so plainly. But everything read-only -- the monitor, tally(),
+    // the calibration scripts that need no keys -- must still load, because
+    // otherwise someone cloning this repository could not so much as open the
+    // monitor against the committed log.
+    return out;
+  }
+  for (const line of text.split(/\r?\n/)) {
     const t = line.trim();
     if (!t || t.startsWith("#") || !t.includes("=")) continue;
     const i = t.indexOf("=");
