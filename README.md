@@ -125,14 +125,24 @@ guardrail is the only thing separating them.
 Both emit the same binary label, so they are directly comparable.
 
 > **The variation names are a trap, and worth your attention if you build on this.**
-> Measured on the live experiment: the treatment returns `variant: "Variant_1"`, the
-> control returns `variant: "control"`. **Neither returns its configured value**
-> (`"model"` / `"rules"`). The obvious code — `flag.variant ?? flag.value` — yields
-> `"Variant_1"` and `"control"`, neither of which matches an arm name, so both fall
-> through to the control branch. Every edit would have run the rules strategy: no
-> error, no tokens spent, no symptom, and three days of data measuring nothing. See
-> the comment in `src/flagsmith.mjs`. The code now recognises either spelling and
-> **refuses to guess** at anything else.
+> Measured on the live experiment, and true of every row in the log without exception:
+>
+> | | `flag.variant` | `flag.value` |
+> |---|---|---|
+> | control | `"control"` | `"rules"` |
+> | treatment | `"Variant_1"` | `"model"` |
+>
+> The configured value **is** returned — but in `value`, not in `variant`. That is the
+> whole trap: the obvious code, `flag.variant ?? flag.value`, reaches for `variant`
+> *first* and gets `"Variant_1"` or `"control"`, neither of which matches an arm name.
+> Both fall through to the control branch, every edit runs the rules strategy, and the
+> run becomes an accidental A/A test: no error, no tokens spent, no symptom, and three
+> days of data measuring nothing. See the comment in `src/flagsmith.mjs`. The code now
+> recognises either spelling and **refuses to guess** at anything else.
+>
+> Check it yourself rather than taking our word for it: every row in
+> [`data/edits.jsonl`](data/edits.jsonl) carries `flagsmithVariant` and
+> `flagsmithValue` exactly as Flagsmith returned them.
 
 ## Which edits count
 
