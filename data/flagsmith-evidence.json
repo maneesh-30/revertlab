@@ -1,0 +1,57 @@
+{
+  "capturedAt": "2026-11-26T14:57:48.034Z",
+  "note": "Raw Flagsmith API responses, committed as evidence because the dashboard is not public. Nothing here is retyped or summarised.",
+  "sources": {
+    "environmentFlags": {
+      "endpoint": "https://edge.api.flagsmith.com/api/v1/flags/",
+      "credential": "server-side environment key",
+      "status": 200,
+      "body": [
+        {
+          "feature": {
+            "id": 303687,
+            "name": "show_demo_button",
+            "type": "MULTIVARIATE"
+          },
+          "enabled": false,
+          "feature_state_value": "control",
+          "reason": "STATIC"
+        },
+        {
+          "feature": {
+            "id": 303781,
+            "name": "signup_form",
+            "type": "MULTIVARIATE"
+          },
+          "enabled": true,
+          "feature_state_value": "long",
+          "reason": "STATIC"
+        },
+        {
+          "feature": {
+            "id": 305092,
+            "name": "revert_strategy",
+            "type": "MULTIVARIATE"
+          },
+          "enabled": true,
+          "feature_state_value": "rules",
+          "reason": "STATIC"
+        },
+        {
+          "feature": {
+            "id": 305093,
+            "name": "collection_enabled",
+            "type": "STANDARD"
+          },
+          "enabled": true,
+          "feature_state_value": null,
+          "reason": "STATIC"
+        }
+      ]
+    },
+    "experimentResults": {
+      "captured": false,
+      "why": "FLAGSMITH_API_TOKEN not set. The experiment results endpoint requires a personal API token, which is a different credential from the server-side environment key used above. Not captured."
+    }
+  }
+}

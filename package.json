@@ -6,11 +6,13 @@
     "start": "node src/collect.mjs",
     "dry": "node src/collect.mjs --dry-run",
     "monitor": "node src/monitor.mjs",
+    "report": "node src/report.mjs",
     "reconcile": "node src/reconcile.mjs",
     "check:flagsmith": "node calibration/flagsmith-check.mjs",
     "calibrate:supply": "node calibration/supply.mjs",
     "calibrate:power": "node calibration/power.mjs",
-    "calibrate:window": "node calibration/window.mjs"
+    "calibrate:window": "node calibration/window.mjs",
+    "evidence:flagsmith": "node calibration/flagsmith-evidence.mjs"
   },
   "repository": {
     "type": "git",
