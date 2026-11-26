@@ -102,6 +102,20 @@ async function tick() {
     assignment = { arm: ARM_CONTROL, inExperiment: true, variant: null, value: "(dry run)" };
   } else {
     assignment = await flagsmith.assign(edit.revid);
+
+    if (assignment.arm === null) {
+      log("");
+      log("FATAL: Flagsmith returned an arm label this code does not recognise.");
+      log(`  label       ${JSON.stringify(assignment.label)}`);
+      log(`  variant     ${JSON.stringify(assignment.variant)}`);
+      log(`  value       ${JSON.stringify(assignment.value)}`);
+      log("");
+      log(`  Expected one of: ${ARM_CONTROL} / ${ARM_TREATMENT} (or Control / Variant_1).`);
+      log("  Guessing would silently route every edit to the control strategy");
+      log("  and turn this into an A/A test, so collection stops here.");
+      await shutdown(1);
+    }
+
     if (!assignment.inExperiment) {
       log("");
       log("FATAL: Flagsmith did not enrol this identity.");
@@ -124,6 +138,11 @@ async function tick() {
     editedAt: edit.timestamp, delta: edit.delta,
     evidenceChars: edit.evidenceChars, changeParts: edit.changeParts,
     arm, assignedAt: new Date().toISOString(),
+    // exactly what Flagsmith said, kept so the assignment can be audited
+    // rather than taken on trust
+    flagsmithLabel: assignment.label ?? null,
+    flagsmithVariant: assignment.variant ?? null,
+    flagsmithValue: assignment.value ?? null,
   };
 
   try {
@@ -166,6 +185,8 @@ async function tick() {
   if (admitted <= 6 && !DRY) {
     const s = stats();
     const split = Object.entries(s.byArm).map(([k, v]) => `${k}=${v.exposures}`).join(" ");
+    log(`     flagsmith said variant=${JSON.stringify(assignment.variant)} ` +
+        `value=${JSON.stringify(assignment.value)} -> arm '${arm}'`);
     log(`     split so far: ${split}`);
   }
 }

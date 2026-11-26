@@ -16,7 +16,7 @@
 //   flushEvents() -> Promise<void>
 import { createFlagsmithInstance } from "@flagsmith/flagsmith/isomorphic";
 import {
-  FLAG, KILL_SWITCH, ARM_CONTROL, FLAGSMITH_SERVER_KEY,
+  FLAG, KILL_SWITCH, ARM_CONTROL, ARM_TREATMENT, FLAGSMITH_SERVER_KEY,
 } from "./config.mjs";
 
 const EDGE = "https://edge.api.flagsmith.com/api/v1";
@@ -75,16 +75,38 @@ export async function assign(revid) {
     return { arm: null, inExperiment: false, variant: null, value: null,
       why: `getExperimentFlag('${FLAG}') returned null` };
   }
-  // variant for the treatment arm; the flag's own value for control
-  const arm = flag.variant ?? (typeof flag.value === "string" ? flag.value : ARM_CONTROL);
+  // Flagsmith's dashboard labels the treatment arm "Variant_1" while its
+  // VALUE is "model". Whether the SDK's `variant` field carries the label or
+  // the value is not documented, and getting it wrong is catastrophic in a
+  // way that leaves no trace: an unrecognised label would fall through to the
+  // control branch, both arms would run the rules strategy, and the result
+  // would be an accidental A/A test with no error and no tokens spent.
+  //
+  // So: recognise either spelling, and refuse to guess at anything else.
+  const label = flag.variant ?? (typeof flag.value === "string" ? flag.value : null);
+  const arm = resolveArm(label);
+
   return {
-    arm,
+    arm,                                   // null means unrecognised -- caller must stop
+    label,                                 // exactly what Flagsmith said
     inExperiment: flag.experiment?.inExperiment === true,
     variant: flag.variant ?? null,
     value: flag.value ?? null,
     experiment: flag.experiment?.name ?? null,
     reason: flag.reason ?? null,
   };
+}
+
+const CONTROL_LABELS = new Set([ARM_CONTROL, "control", "Control"]);
+const TREATMENT_LABELS = new Set([ARM_TREATMENT, "Variant_1", "variant_1"]);
+
+/** Map whatever Flagsmith returned onto one of our two arms, or null. */
+export function resolveArm(label) {
+  if (label == null) return null;
+  const s = String(label).trim();
+  if (CONTROL_LABELS.has(s)) return ARM_CONTROL;
+  if (TREATMENT_LABELS.has(s)) return ARM_TREATMENT;
+  return null;
 }
 
 /**

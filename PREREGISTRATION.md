@@ -263,3 +263,48 @@ single call observed was 905 tokens; 240 such calls would exceed the hard limit,
 the budget guard reads actual usage from each response rather than an estimate and
 halts at 150,000, so that path is unreachable. This is the reason the guard was
 specified as measured rather than estimated.
+
+### 2026-11-26, 13:46 IST — experiment created, still no data collected
+
+The experiment "Rules vs model for revert prediction" was created and started in
+Flagsmith at 13:40 IST on 26 November, with zero exposures recorded at that point.
+Configuration as launched: no audience segment, **100% of eligible identities**
+entering the experiment, and a **Control 50% / Variant_1 50%** split. Control carries
+the value `rules`; Variant_1 carries the value `model`.
+
+Three things became known at launch that the body above did not anticipate.
+
+**1. Flagsmith attaches one metric to an experiment, not two.** `caught_revert` is the
+experiment's primary metric and appears on its results page; `false_alarm` exists as a
+metric with direction *lower is better*, but is not displayed there.
+
+The guardrail is therefore **computed from the committed edit log** and reported
+alongside the Flagsmith result. `false_alarm` events are still sent for every flagged
+edit that was not reverted, so the metric is populated in the warehouse either way.
+
+This does not change the decision rule. The primary metric is still decided by
+Flagsmith's Bayesian engine, exactly as stated above; the guardrail remains a veto on
+shipping, now counted from the log rather than read off a dashboard. The log is
+committed to the repository, so the guardrail figure can be recomputed independently
+by anyone who doubts it — arguably a stronger position than a number only we can see.
+
+**2. The arms are labelled `Control` and `Variant_1` in Flagsmith's results table**,
+while this document and the code call them `rules` and `model`. The labels are
+cosmetic; the values the SDK returns are what the code reads. The variation name was
+deliberately **not** edited, because the experiment was already running and altering a
+flag mid-experiment is exactly the kind of change this document exists to prevent.
+Reports and the demo will show the flag's value mapping alongside the results table so
+the correspondence is visible.
+
+Because it is not documented whether the SDK's `variant` field carries the label or
+the value, the collector accepts either spelling and **halts on anything else** rather
+than defaulting. An unrecognised label silently falling through to the control branch
+would make both arms run the same strategy — an accidental A/A test producing no
+error, no cost, and a meaningless result. Every row of the log records the raw label
+Flagsmith returned, so assignments can be audited rather than trusted.
+
+**3. Flagsmith states that "bucketing is deterministic on the SDK identifier; the same
+identity always lands in the same variation."** This is the platform confirming the
+reproducibility claim made above: assignment is a pure function of the revision ID, so
+any reader holding the edit log can re-derive which arm each edit should have received
+and verify that assignments were not made by hand.
