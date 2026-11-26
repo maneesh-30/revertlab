@@ -12,65 +12,14 @@
 //
 //   npm run report              both tables, Markdown to stdout
 //
-import { readFileSync } from "node:fs";
 import {
-  LOG_PATH, REVERT_WINDOW_MS, ARM_CONTROL, ARM_TREATMENT,
-  METRIC_PRIMARY, METRIC_GUARDRAIL,
-} from "./config.mjs";
+  loadRows, tallyArm, reverters, windowOpen, intakeAgeMs, pct, ARMS,
+} from "./analysis.mjs";
+import { REVERT_WINDOW_MS, ARM_TREATMENT, METRIC_PRIMARY, METRIC_GUARDRAIL } from "./config.mjs";
 
-const SUSPICIOUS = "SUSPICIOUS";
-const ARMS = [ARM_CONTROL, ARM_TREATMENT];
-
-const rows = readFileSync(LOG_PATH, "utf8").trim().split(/\r?\n/)
-  .filter(Boolean).map((l) => JSON.parse(l));
-
-/** Minutes between the edit being made and it being assigned to an arm. */
-const intakeAgeMs = (r) => Date.parse(r.assignedAt) - Date.parse(r.editedAt);
-
-/** Was the revert window still open when this edit was assigned? */
-const windowOpen = (r) => intakeAgeMs(r) < REVERT_WINDOW_MS;
-
-/**
- * Count one arm's four mutually-exclusive outcomes, plus errors and pending.
- *
- * An errored row is counted as an error and then skipped: it is a real
- * exposure that could never convert, which is exactly why the pre-registration
- * voids the run above 5% of them. It is not folded into any outcome.
- */
-function tallyArm(rows, arm) {
-  const t = { exposures: 0, flags: 0, caught: 0, falseAlarm: 0, missed: 0,
-    quiet: 0, pending: 0, errors: 0 };
-  for (const r of rows) {
-    if (r.arm !== arm) continue;
-    t.exposures++;
-    if (r.error) { t.errors++; continue; }
-    const flagged = r.verdict === SUSPICIOUS;
-    if (flagged) t.flags++;
-    if (r.outcome === undefined) { t.pending++; continue; }
-    if (r.outcome === "reverted") flagged ? t.caught++ : t.missed++;
-    else if (r.outcome === "not_reverted") flagged ? t.falseAlarm++ : t.quiet++;
-  }
-  // null, not zero, when the denominator is empty. "0% precision" and "this arm
-  // has never flagged anything" are different claims and must not be conflated.
-  const flagged = t.caught + t.falseAlarm;
-  const reverts = t.caught + t.missed;
-  t.resolved = t.caught + t.falseAlarm + t.missed + t.quiet;
-  t.precision = flagged ? t.caught / flagged : null;
-  t.recall = reverts ? t.caught / reverts : null;
-  t.flagRate = t.exposures ? t.flags / t.exposures : null;
-  // The arm's own base revert rate, over its resolved rows only. The two arms
-  // see different edits, so their base rates differ by chance; comparing an
-  // arm's precision against the pooled rate would be wrong.
-  t.baseRate = t.resolved ? reverts / t.resolved : null;
-  // POST-HOC and NOT pre-registered. Descriptive only, reported as such: what
-  // precision would a coin flipping at this arm's flag rate achieve? It is the
-  // arm's own base rate. The ratio says how much the arm's flags beat chance.
-  t.chancePrecision = t.baseRate;
-  t.lift = t.precision != null && t.baseRate ? t.precision / t.baseRate : null;
-  return t;
-}
-
-const pct = (x) => (x == null ? "n/a" : `${(x * 100).toFixed(1)}%`);
+// The counting lives in analysis.mjs, shared with src/publish.mjs, so the
+// Markdown report and the published page cannot drift apart.
+const rows = loadRows();
 
 function table(rows, heading, note) {
   const out = [`### ${heading}`, "", note, "",
@@ -91,7 +40,7 @@ function table(rows, heading, note) {
   for (const arm of ARMS) {
     const t = tallyArm(rows, arm);
     out.push(`| **${arm}** | ${pct(t.baseRate)} | ${pct(t.precision)} | ` +
-      `${pct(t.chancePrecision)} | ${t.lift == null ? "n/a" : t.lift.toFixed(2) + "x"} |`);
+      `${pct(t.baseRate)} | ${t.lift == null ? "n/a" : t.lift.toFixed(2) + "x"} |`);
   }
   out.push("");
   return out.join("\n");
