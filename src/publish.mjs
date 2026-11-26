@@ -3,9 +3,16 @@
 //   npm run publish
 //
 // Fully rendered at generation time. No client JavaScript, no fetch, no build
-// step, nothing to run -- so it works on GitHub Pages, and equally well opened
-// straight off disk with file://. A judge with no Node and no keys can read
-// the whole result.
+// step, no webfont, nothing to run -- so it works on GitHub Pages, and equally
+// well opened straight off disk with file://. A judge with no Node and no keys
+// can read the whole result, offline, and the footer's claim that nothing here
+// is computed in your browser stays literally true.
+//
+// It is laid out as a paper rather than a dashboard. The judging criterion for
+// this track is "results you can explain", and the reader will almost always
+// be alone with the page: no demo, no narrator. So the prose carries the
+// numbers, every caveat sits beside the figure it qualifies, and the one thing
+// a dashboard does better -- watching it tick -- is left to the live monitor.
 //
 // All arithmetic comes from src/analysis.mjs, the same module the Markdown
 // report uses, so the page cannot quietly disagree with RESULTS.md.
@@ -38,32 +45,40 @@ const modelExp = rows.filter((r) => r.arm === ARM_TREATMENT).length;
 const errRate = modelExp ? errs.length / modelExp : 0;
 const belowFloor = ARMS.filter((a) => tallyArm(rows, a).exposures < FLOOR);
 
+const C = tallyArm(rows, ARM_CONTROL);     // the rule
+const T = tallyArm(rows, ARM_TREATMENT);   // the model
+const totalReverts = C.caught + C.missed + T.caught + T.missed;
+
 // ---------------------------------------------------------------------------
 // Pieces
 // ---------------------------------------------------------------------------
 
-/** One arm's headline card. */
-function armCard(t, colour, blurb) {
-  const n = (x) => (x == null ? "&mdash;" : pct(x, 0));
-  return `<div class="arm" style="--c:${colour}">
-  <h2>${esc(t.arm)}</h2>
-  <p class="sub">${blurb}</p>
-  <div class="bignums">
-    <div class="big"><b>${n(t.precision)}</b><small>precision</small></div>
-    <div class="big"><b>${n(t.recall)}</b><small>recall</small></div>
-    <div class="big"><b>${n(t.flagRate)}</b><small>flag rate</small></div>
+/**
+ * Figure 1: one arm's whole graded population as a single stacked bar.
+ *
+ * The four outcomes are mutually exclusive and sum to the arm's resolved rows,
+ * so the bar IS the arm -- nothing is rescaled, cropped or hidden. A segment
+ * too narrow to hold its label is still drawn, because a sliver is the honest
+ * picture of an arm that almost never flags anything.
+ */
+function stack(t, blurb) {
+  const total = t.resolved || 1;
+  const seg = (n, cls, label) => {
+    const w = (n / total) * 100;
+    return `<div class="seg ${cls}" style="width:${w.toFixed(2)}%" title="${n} ${label}">${
+      w > 13 ? `${n} ${label}` : ""}</div>`;
+  };
+  return `<div class="armfig">
+  <div class="armhead">
+    <span class="armname">${esc(t.arm)} <em>&mdash; ${blurb}</em></span>
+    <span class="armn">${t.resolved} graded${t.pending ? ` &middot; ${t.pending} awaiting` : ""}</span>
   </div>
-  <div class="bar"><i style="width:${t.flagRate == null ? 0 : (t.flagRate * 100).toFixed(1)}%"></i></div>
-  <div class="barlabel"><span>flagged ${t.flags}</span><span>of ${t.exposures} exposures</span></div>
-  <dl>
-    <div><dt>exposures</dt><dd>${t.exposures}${t.exposures < FLOOR ? ` <em>below the ${FLOOR} floor</em>` : ""}</dd></div>
-    <div><dt><code>${METRIC_PRIMARY}</code></dt><dd class="good">${t.caught}</dd></div>
-    <div><dt><code>${METRIC_GUARDRAIL}</code></dt><dd class="bad">${t.falseAlarm}</dd></div>
-    <div><dt>missed reverts</dt><dd>${t.missed}</dd></div>
-    <div><dt>correctly quiet</dt><dd>${t.quiet}</dd></div>
-    <div><dt>awaiting the answer</dt><dd>${t.pending}</dd></div>
-    <div><dt>failed calls</dt><dd${t.errors ? ' class="warn"' : ""}>${t.errors}</dd></div>
-  </dl>
+  <div class="stack">
+    ${seg(t.caught, "s-caught", "caught")}
+    ${seg(t.falseAlarm, "s-false", "false alarms")}
+    ${seg(t.missed, "s-missed", "missed")}
+    ${seg(t.quiet, "s-quiet", "correctly quiet")}
+  </div>
 </div>`;
 }
 
@@ -81,17 +96,18 @@ function outcomeTable(subset, heading, note) {
     return `<tr><th>${esc(a)}</th><td>${pct(t.baseRate)}</td><td>${pct(t.precision)}</td>
       <td>${pct(t.baseRate)}</td><td><b>${t.lift == null ? "n/a" : t.lift.toFixed(2) + "&times;"}</b></td></tr>`;
   }).join("\n");
-  return `<h3>${heading}</h3>
-<p class="note-p">${note}</p>
-<div class="scroll"><table>
+  return `<div class="figtitle">${heading}</div>
+<div class="figsub">${note}</div>
+<div class="scroll wide"><table>
 <thead><tr><th></th><th>exp</th><th>resolved</th><th>flags</th>
 <th><code>caught</code></th><th><code>false alarm</code></th><th>missed</th><th>quiet</th><th>err</th>
 <th>precision</th><th>recall</th><th>flag rate</th></tr></thead>
 <tbody>${body}</tbody></table></div>
-<p class="note-p"><b>Against chance</b> &mdash; post-hoc, <b>not pre-registered</b>, descriptive only.
-A coin flagging at the same rate would score each arm's own base revert rate.</p>
-<div class="scroll"><table class="narrow">
-<thead><tr><th></th><th>base revert rate</th><th>precision</th><th>chance would give</th><th>ratio</th></tr></thead>
+<div class="figsub" style="margin-top:18px"><b>Against chance</b> &mdash; post-hoc,
+<b>not pre-registered</b>, descriptive only. A coin flagging at the same rate would score
+each arm's own base revert rate.</div>
+<div class="scroll wide"><table class="narrow">
+<thead><tr><th></th><th>base rate</th><th>precision</th><th>chance gives</th><th>ratio</th></tr></thead>
 <tbody>${chance}</tbody></table></div>`;
 }
 
@@ -128,213 +144,305 @@ const html = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>revertlab &mdash; results</title>
+<meta name="color-scheme" content="light">
+<title>revertlab &mdash; does the model earn its keep?</title>
 <meta name="description" content="An A/B test whose answer key comes from Wikipedia, an hour late. Does a language model predict reverted edits better than a byte-count rule?">
 <style>
 :root{
-  --bg:#0b0e14; --panel:#131822; --panel2:#0f141c; --line:#232c3b;
-  --fg:#e6edf3; --dim:#8b98a9; --faint:#5b6675;
-  --good:#3fb950; --bad:#f85149; --warn:#d29922;
-  --rules:#58a6ff; --model:#a371f7;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --paper:#fbfaf7; --ink:#1c1b19; --head:#15140f;
+  --muted:#54504a; --soft:#6e675e; --faint:#8e867b;
+  --rule:#e0dbd1; --hair:#eeeae2; --wash:#f4f1ea;
+  --good:#2f7d4f; --bad:#b4452f; --warn:#8a6714; --amber:#d9a441;
+  --quiet:#d8d2c7; --mark:#fdf0cf;
+  --rules:#2f6690; --model:#a8552a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
 }
 *{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--fg);
-  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  -webkit-font-smoothing:antialiased}
-.wrap{max-width:1080px;margin:0 auto;padding:48px 16px 80px}
-a{color:var(--rules)}
-h1{font:700 30px/1.2 inherit;margin:0 0 6px;letter-spacing:-.02em}
-h1 em{font-style:normal;color:var(--faint);font-weight:400}
-.tagline{color:var(--dim);font-size:17px;margin:0 0 20px;max-width:64ch}
-h2.sec{font:700 20px/1.3 inherit;margin:52px 0 6px;letter-spacing:-.01em}
-h3{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;
-  color:var(--dim);margin:34px 0 10px}
-p{margin:0 0 14px}
-.note-p{color:var(--dim);font-size:13.5px;margin:0 0 12px;max-width:78ch}
-code{font:.88em var(--mono);background:var(--panel2);border:1px solid var(--line);
-  border-radius:4px;padding:1px 5px}
-.badges{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px;align-items:center}
-.badge{font:12px/1 var(--mono);padding:6px 11px;border-radius:99px;
-  border:1px solid var(--line);background:var(--panel);color:var(--dim)}
-.badge.live{color:var(--good);border-color:#1d4429}
-.badge.done{color:var(--rules)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
-.callout{border-left:3px solid var(--warn);background:var(--panel);
-  border-radius:0 10px 10px 0;padding:16px 20px;margin:0 0 20px}
-.callout b{color:var(--warn)}
-.arms{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 0}
-.arm{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  padding:20px 22px 18px;position:relative;overflow:hidden}
-.arm::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
-.arm h2{margin:0 0 3px;font:700 18px/1 var(--mono);color:var(--c)}
-.arm .sub{color:var(--faint);font:12px/1.5 var(--mono);margin:0 0 18px}
-.bignums{display:flex;gap:22px;margin:0 0 14px}
-.big b{display:block;font:700 28px/1 var(--mono);letter-spacing:-.02em}
-.big small{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
-.bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;
-  border:1px solid var(--line);margin:0 0 6px}
-.bar i{display:block;height:100%;background:var(--c)}
-.barlabel{font:11.5px/1 var(--mono);color:var(--faint);display:flex;
-  justify-content:space-between;margin:0 0 16px}
-dl{margin:0;font:12.5px/1 var(--mono);border-top:1px solid var(--line)}
-dl>div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
-dl>div:last-child{border-bottom:0}
-dt{color:var(--dim)} dd{margin:0;font-weight:600}
-dd em{font-style:normal;color:var(--warn);font-weight:400;font-size:11px}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:17px/1.66 var(--serif);-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:56px 22px 90px}
+a{color:var(--rules);text-decoration:none;border-bottom:1px solid #c3d2de}
+a:hover{border-bottom-color:var(--rules)}
+p{margin:0 0 16px}
+
+/* ---- masthead ---- */
+.kicker{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:11px}
+h1{font:700 37px/1.17 var(--serif);margin:0 0 13px;letter-spacing:-.4px;color:var(--head)}
+.dek{font:400 18.5px/1.6 var(--serif);color:var(--muted);margin:0 0 20px}
+.stamps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stamp{display:inline-flex;align-items:center;gap:7px;font:500 11.5px var(--sans);
+  padding:4px 11px;border-radius:4px;border:1px solid var(--rule);color:var(--soft);
+  background:#fff}
+.stamp.live{color:#3f7a4e;background:#eaf3ec;border-color:#cfe3d4}
+.stamp.live i{width:6px;height:6px;border-radius:50%;background:#3f7a4e;display:block}
+.rule{height:1px;background:var(--rule);margin:26px 0}
+
+/* ---- structure ---- */
+h2{font:700 25px/1.25 var(--serif);margin:48px 0 12px;letter-spacing:-.25px;color:var(--head)}
+.lede{font:400 20px/1.62 var(--serif);color:#262320;margin:0 0 18px}
+/* box-shadow, not padding: padding would push the following comma or full
+   stop away from the highlighted phrase and read as a stray space. */
+.lede b{font-weight:700;color:var(--head);background:var(--mark);border-radius:2px;
+  box-shadow:0 0 0 3px var(--mark);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.callout{border-left:3px solid var(--amber);padding:3px 0 3px 16px;margin:0 0 28px;
+  font:400 16px/1.6 var(--serif);color:var(--muted)}
+.callout b{color:var(--head);font-weight:600}
+.aside{border-left:2px solid var(--amber);padding:2px 0 2px 15px;margin:26px 0;
+  font:400 16px/1.6 var(--serif);color:var(--muted)}
+.aside b{color:var(--head);font-weight:600}
+
+/* ---- figures ---- */
+.fig{margin:28px 0 10px}
+.figtitle{font:600 12.5px var(--sans);letter-spacing:.03em;color:var(--head);margin-bottom:3px}
+.figsub{font:400 12.5px/1.55 var(--sans);color:var(--faint);margin-bottom:16px;max-width:72ch}
+.armfig{margin-bottom:19px}
+.armhead{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-bottom:7px}
+.armname{font:600 14.5px var(--sans);color:var(--head)}
+.armname em{font-style:normal;font-weight:400;color:var(--faint)}
+.armn{font:400 12.5px var(--sans);color:var(--faint);white-space:nowrap}
+.stack{display:flex;height:34px;border-radius:3px;overflow:hidden;background:var(--quiet)}
+.seg{display:grid;place-items:center;font:600 11.5px var(--sans);min-width:0;
+  overflow:hidden;white-space:nowrap}
+.s-caught{background:var(--good);color:#fff}
+.s-false{background:var(--amber);color:#4a3708}
+.s-missed{background:var(--bad);color:#fff}
+.s-quiet{background:var(--quiet);color:#7c746a}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;
+  font:400 12px var(--sans);color:var(--soft)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:2px;display:block}
+.legend em{font-style:normal;font-weight:600}
+
+/* ---- tables ---- */
+.scroll{overflow-x:auto;margin:0 0 6px}
+/* Reference tables are figures, not prose: on a wide screen let them bleed
+   past the 760px measure rather than forcing a horizontal scroll. */
+@media (min-width:1000px){ .fig .scroll,.scroll.wide{margin-left:-92px;margin-right:-92px} }
+table{border-collapse:collapse;width:100%;font:400 13px/1.45 var(--sans);min-width:640px}
+table.narrow{min-width:430px}
+table.kv2{min-width:0}
+th,td{text-align:right;padding:9px 11px 9px 0;border-bottom:1px solid var(--hair);
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{color:var(--faint);font:600 10.5px var(--sans);letter-spacing:.07em;
+  text-transform:uppercase;border-bottom:1px solid var(--rule)}
+tbody th{text-align:left;color:var(--head);font-weight:600}
+thead th:first-child{text-align:left}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+td code,th code{font:11px var(--mono);background:none;border:0;padding:0;color:inherit}
+code{font:.86em var(--mono);background:var(--wash);border:1px solid var(--hair);
+  border-radius:3px;padding:1px 5px}
 .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
 .dimmed{color:var(--faint)}
-.scroll{overflow-x:auto;margin:0 0 18px}
-table{border-collapse:collapse;width:100%;font:12.5px/1.4 var(--mono);min-width:620px}
-table.narrow{min-width:420px}
-th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-thead th{color:var(--faint);font-weight:500;font-size:11px;text-transform:uppercase;
-  letter-spacing:.05em;border-bottom:1px solid var(--line)}
-tbody th{text-align:left;color:var(--fg);font-weight:600}
-thead th:first-child,tbody th{text-align:left}
-td code,th code{background:none;border:0;padding:0;font-size:11px}
-.feed table{min-width:720px}
+.why{text-align:left;white-space:normal;color:var(--soft);font-size:12.5px;
+  padding-left:16px;min-width:215px}
+.kv2 th{text-align:left;font-weight:400;color:var(--soft);white-space:normal}
+.kv2 td{text-align:right;color:var(--head);font-weight:600}
+
+/* ---- feed ---- */
+.feed table{min-width:700px}
 .feed thead th:nth-child(3){text-align:left}
-.feed td.t{color:var(--faint);text-align:left}
-.feed td.ti{text-align:left;max-width:280px;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;font-family:inherit;font-size:13px}
-.feed td.num{color:var(--dim)}
-.feed tr.err{background:#1a1410}
-.pill{font:11px/1 var(--mono);padding:4px 8px;border-radius:99px;display:inline-block}
-.pill.r{color:var(--rules);background:#0d2742} .pill.m{color:var(--model);background:#241a38}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:0 22px;font:13px/1.9 var(--mono);margin:0}
-.kv dt{color:var(--dim)} .kv dd{margin:0}
-.foot{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);
-  color:var(--faint);font-size:13px}
-@media (max-width:760px){
-  .wrap{padding:30px 16px 60px} h1{font-size:25px} .arms{grid-template-columns:1fr}
-  .bignums{gap:16px} .big b{font-size:24px}
+.feed td.t{color:var(--faint);text-align:left;font:400 12px var(--mono)}
+.feed td.ti{text-align:left;max-width:270px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;font-size:13px}
+.feed td.num{color:var(--soft);font:400 12px var(--mono)}
+.feed tr.err{background:#fdf6ef}
+.pill{font:600 10px var(--sans);letter-spacing:.05em;text-transform:uppercase;
+  padding:3px 8px;border-radius:3px;display:inline-block}
+.pill.r{color:var(--rules);background:#e8f0f6} .pill.m{color:var(--model);background:#f8ece3}
+
+/* ---- notes list ---- */
+ol.notes{margin:0;padding-left:22px;font:400 16.5px/1.62 var(--serif);color:var(--muted)}
+ol.notes li{margin-bottom:11px}
+ol.notes b{color:var(--head);font-weight:600}
+
+.foot{margin-top:58px;padding-top:22px;border-top:1px solid var(--rule);
+  color:var(--faint);font:400 13.5px/1.7 var(--sans)}
+.foot a{color:var(--soft);border-bottom-color:var(--rule)}
+.foot a:hover{color:var(--rules)}
+
+@media (max-width:620px){
+  .wrap{padding:34px 18px 60px}
+  body{font-size:16px} h1{font-size:28px} .dek{font-size:17px}
+  .lede{font-size:18px} h2{font-size:21px}
+  .armhead{flex-direction:column;gap:2px}
 }
 </style>
 </head><body><div class="wrap">
 
-<h1>revertlab <em>&mdash; results</em></h1>
-<p class="tagline">An A/B test whose answer key comes from Wikipedia, an hour late.
-Does a language model predict which edits get reverted better than a byte-count rule does?</p>
+<div class="kicker">Pre-registered 26 Nov &middot; 12 h 59 m before the first data point</div>
+<h1>Does the model earn its keep?</h1>
+<p class="dek">A live A/B test on real Wikipedia edits. Two strategies predict which anonymous
+edits are about to be reverted; Wikipedia supplies the answer key an hour later, and has no
+idea it is being tested.</p>
 
-<div class="badges">
-  <span class="badge ${collecting ? "live" : "done"}">${collecting ? "collecting" : "collection closed"}</span>
-  <span class="badge">${rows.length} edits</span>
-  <span class="badge">generated ${new Date().toISOString().slice(0, 16).replace("T", " ")}Z</span>
-  <span class="badge">Toggle Wars &middot; Track 01</span>
+<div class="stamps">
+  <span class="stamp${collecting ? " live" : ""}">${collecting ? "<i></i>Collecting" : "Collection closed"}</span>
+  <span class="stamp">${rows.length} edits</span>
+  <span class="stamp">Generated ${new Date().toISOString().slice(0, 16).replace("T", " ")}Z</span>
+  <span class="stamp">Toggle Wars &middot; Track 01</span>
 </div>
+
+<div class="rule"></div>
 
 <div class="callout">
-  <b>${collecting ? "Provisional. Nothing here is a result yet." : "Read the caveats below."}</b><br>
+  <b>${collecting ? "Provisional. Nothing here is a result yet." : "Read the caveats below."}</b>
   ${collecting ? `Collection runs until <b>${STOP_AT.toISOString().slice(0, 16).replace("T", " ")}Z</b>
-  (2026-11-28 18:00 IST), fixed in advance so it cannot be stopped the moment the
-  numbers look pleasing.` : "Collection is closed at the pre-registered stop time."}
+  (2026-11-28 18:00 IST), fixed in advance so it cannot be stopped the moment the numbers
+  look pleasing.` : "Collection closed at the pre-registered stop time."}
   ${belowFloor.length ? `<b>${belowFloor.join(" and ")}</b> ${belowFloor.length > 1 ? "are" : "is"} still
   below Flagsmith's ${FLOOR}-identity reporting floor.` : `Both arms are past Flagsmith's ${FLOOR}-identity reporting floor.`}
-  The winner is decided by <b>Flagsmith's Bayesian engine</b>, not by this page &mdash;
-  nothing here computes a win probability.
+  The winner is decided by <b>Flagsmith's Bayesian engine</b>, not by this page &mdash; nothing
+  here computes a win probability.
 </div>
 
-<h2 class="sec">The question</h2>
+<p class="lede">Of the <b>${totalReverts} edits reverted so far</b>, the model flagged
+<b>${T.caught} of the ${T.caught + T.missed}</b> it was shown. The byte-count rule flagged
+<b>${C.caught} of its ${C.caught + C.missed}</b>. But the model reached that by calling
+<b>${pct(T.flagRate)} of every edit suspicious</b> &mdash; which is exactly why the guardrail
+metric exists.</p>
+
+<div class="fig">
+  <div class="figtitle">Figure 1 &mdash; what each arm actually did with the edits it saw</div>
+  <div class="figsub">Each bar is one arm's entire graded population. The four outcomes are
+    mutually exclusive, nothing is rescaled, and a segment too thin to label is still drawn.</div>
+${stack(C, "byte-count rule, no model call")}
+${stack(T, `${esc(MODEL)} via Groq`)}
+  <div class="legend">
+    <span><i style="background:var(--good)"></i>Caught a revert <em class="good">&middot; primary</em></span>
+    <span><i style="background:var(--amber)"></i>False alarm <em class="warn">&middot; guardrail</em></span>
+    <span><i style="background:var(--bad)"></i>Missed a revert</span>
+    <span><i style="background:var(--quiet)"></i>Correctly quiet</span>
+  </div>
+</div>
+
+<div class="fig">
+  <div class="figtitle">Table 1 &mdash; the two scores that decide it</div>
+  <div class="figsub">Flagsmith's Bayesian engine calls the experiment at 95%. This table
+    describes the log; it does not decide anything.</div>
+  <div class="scroll"><table class="narrow">
+    <thead><tr><th></th><th>${esc(ARM_CONTROL)}</th><th>${esc(ARM_TREATMENT)}</th><th class="why">What it means</th></tr></thead>
+    <tbody>
+      <tr><th>Precision</th><td><b>${pct(C.precision)}</b></td><td><b>${pct(T.precision)}</b></td>
+        <td class="why">When it shouts, how often it is right. Chance alone scores
+          ${pct(C.baseRate, 1)} and ${pct(T.baseRate, 1)} respectively.</td></tr>
+      <tr><th>Recall</th><td><b>${pct(C.recall)}</b></td><td><b>${pct(T.recall)}</b></td>
+        <td class="why">Of all the reverts it saw, how many it caught.</td></tr>
+      <tr><th>Flag rate</th><td>${pct(C.flagRate)}</td><td>${pct(T.flagRate)}</td>
+        <td class="why">How much of the stream it calls suspicious.</td></tr>
+      <tr><th>Failed calls</th><td>${C.errors}</td><td>${T.errors} <span class="dimmed">(${pct(errRate, 1)})</span></td>
+        <td class="why">Run is void above 5%. ${errRate > 0.05
+          ? '<b class="bad">Above threshold.</b>' : "Below threshold."}</td></tr>
+    </tbody></table></div>
+</div>
+
+${C.flags > 0 && C.flags < 8 ? `<div class="aside">The rule has flagged
+<b>${C.flags} edits in ${C.exposures}</b>. That is not a strategy losing &mdash; it is a strategy
+barely playing. Read its ${pct(C.precision)} precision with that in mind: it is ${C.flags}
+coin flips, and ${C.caught} landed.</div>` : ""}
+
+<h2>The question</h2>
 <p>Most teams cannot answer <em>&ldquo;we added an AI step &mdash; is it earning its keep over the
 cheap heuristic it replaced?&rdquo;</em> Not because running two code paths is hard, but because
 nobody has the right answers to score against.</p>
 <p>Wikipedia has them and gives them away. Every edit either gets reverted or it does not,
-the API says which, and the verdict arrives about an hour late. That delay is the point:
-it is the shape of a real conversion funnel, where what you care about happens long after
-what you measured.</p>
+the API says which, and the verdict arrives about an hour late. That delay is the point: it
+is the shape of a real conversion funnel, where what you care about happens long after what
+you measured.</p>
 
-<h2 class="sec">The hypothesis, committed before any data existed</h2>
-<p><b>The model will catch more reverted edits than the rule, at the cost of more false alarms.</b></p>
-<div class="panel"><dl class="kv">
-  <dt>pre-registration committed</dt><dd><a href="${REPO}/commit/415d5f0">415d5f0</a> &middot; 2026-11-26 00:52 IST</dd>
-  <dt>first exposure recorded</dt><dd>2026-11-26 13:51 IST</dd>
-  <dt>gap</dt><dd><b>12 h 59 min</b></dd>
-</dl></div>
-<p class="note-p" style="margin-top:12px">The hypothesis could not have been chosen to fit the
+<h2>The hypothesis, committed before any data existed</h2>
+<p><b>The model will catch more reverted edits than the rule, at the cost of more false
+alarms.</b></p>
+<div class="scroll"><table class="kv2"><tbody>
+  <tr><th>Pre-registration committed</th><td><a href="${REPO}/commit/415d5f0">415d5f0</a> &middot; 2026-11-26 00:52 IST</td></tr>
+  <tr><th>First exposure recorded</th><td>2026-11-26 13:51 IST</td></tr>
+  <tr><th>Gap</th><td>12 h 59 min</td></tr>
+</tbody></table></div>
+<p class="figsub" style="margin-top:14px">The hypothesis could not have been chosen to fit the
 result, because the result did not exist yet. Every later change to that document is an
-appended, dated amendment &mdash; including one written <em>after</em> data existed.
-See <a href="${REPO}/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a>.</p>
+appended, dated amendment &mdash; including one written <em>after</em> data existed. See
+<a href="${REPO}/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a>.</p>
 
-<h2 class="sec">The two arms</h2>
-<div class="arms">
-${armCard(tallyArm(rows, ARM_CONTROL), "var(--rules)",
-  "Flagsmith <code>control</code> &middot; byte-count rule &middot; no model call")}
-${armCard(tallyArm(rows, ARM_TREATMENT), "var(--model)",
-  `Flagsmith <code>Variant_1</code> &middot; ${esc(MODEL)} via Groq`)}
-</div>
-<p class="note-p" style="margin-top:16px"><b>rules</b> flags an edit if the net byte change is
-at most &minus;500, or the absolute change at least 1000. <b>model</b> sends the title, byte
-change and extracted diff to a frozen prompt and reads back <code>SUSPICIOUS</code> or
-<code>FINE</code>. Both emit the same binary label, so they are directly comparable.
-One edit enters every ${TICK_MS / 60000} minutes; the rest of the stream is discarded.</p>
+<h2>The two arms</h2>
+<p><b>${esc(ARM_CONTROL)}</b> flags an edit if the net byte change is at most &minus;500, or the
+absolute change at least 1000. <b>${esc(ARM_TREATMENT)}</b> sends the title, byte change and
+extracted diff to a frozen prompt and reads back <code>SUSPICIOUS</code> or <code>FINE</code>.
+Both emit the same binary label, so they are directly comparable. One edit enters every
+${TICK_MS / 60000} minutes; the rest of the stream is discarded.</p>
+<p>Flagsmith assigns each edit to an arm and records the exposure, then receives the
+conversion up to an hour later, keyed by the same identifier. The primary metric is
+<code>${METRIC_PRIMARY}</code>; the guardrail is <code>${METRIC_GUARDRAIL}</code>, and it runs
+downward, so an arm cannot win by shouting at everything.</p>
 
-<h2 class="sec">Outcomes</h2>
-<p class="note-p">Four mutually exclusive outcomes per edit, plus failed calls, which are
+<h2>Outcomes, counted both ways</h2>
+<p class="figsub">Four mutually exclusive outcomes per edit, plus failed calls, which are
 counted and then excluded from every rate: a failed call is an exposure that could never
 convert.</p>
 
-${outcomeTable(rows, "All edits",
+${outcomeTable(rows, "Table 2 &mdash; all edits",
   `Every row, including the ${stale.length} assigned after their revert window had already
    closed. No row is excluded and no exposure withdrawn &mdash; a pre-registration that lets
    you drop inconvenient data is worth nothing.`)}
 
-${outcomeTable(open, "Window still open at assignment",
+<div style="height:36px"></div>
+
+${outcomeTable(open, "Table 3 &mdash; window still open at assignment",
   `Only the ${open.length} rows that were genuine predictions, assigned while the
    ${REVERT_WINDOW_MS / 60000}-minute window was still open. This is the sample the
    pre-registration intended.`)}
 
-<h2 class="sec">Why both tables</h2>
-<p>A defect in the intake queue let a backlog build, so some edits were assigned
-<em>after</em> their revert window had closed. Those rows are not predictions; they are
-judgements of edits that had already settled. The pre-registration had always said the
-backlog should be discarded, so this was a bug against the sealed document rather than a
-design change.</p>
-<div class="panel"><dl class="kv">
-  <dt>rows</dt><dd>${rows.length}</dd>
-  <dt>window still open</dt><dd class="good">${open.length} (${pct(open.length / rows.length, 1)})</dd>
-  <dt>window already closed</dt><dd class="warn">${stale.length} (${pct(stale.length / rows.length, 1)})</dd>
-  <dt>intake age min / mean / max</dt><dd>${Math.min(...ages).toFixed(1)} / ${mean(ages).toFixed(1)} / <b>${Math.max(...ages).toFixed(1)} min</b></dd>
-</dl></div>
-<p class="note-p" style="margin-top:12px">Two things were checked rather than assumed:
-<b>no information leaked</b> &mdash; the evidence comes from <code>action=compare</code> of a
-revision against its parent, which is immutable and carries no trace of a later revert, so
-a stale edit looks exactly like a fresh one &mdash; and <b>neither arm was favoured</b>, the
-stale rows having split almost evenly. Every row carries both <code>editedAt</code> and
-<code>assignedAt</code>, so you can redo this split yourself from
-<a href="${REPO}/blob/main/data/edits.jsonl">the raw log</a> without trusting us.</p>
+<h2>Why there are two tables</h2>
+<p>A defect in the intake queue let a backlog build, so some edits were assigned <em>after</em>
+their revert window had closed. Those rows are not predictions; they are judgements of edits
+that had already settled. The pre-registration had always said the backlog should be
+discarded, so this was a bug against the sealed document rather than a design change.</p>
+<div class="scroll"><table class="kv2"><tbody>
+  <tr><th>Rows</th><td>${rows.length}</td></tr>
+  <tr><th>Window still open</th><td class="good">${open.length} (${pct(open.length / rows.length, 1)})</td></tr>
+  <tr><th>Window already closed</th><td class="warn">${stale.length} (${pct(stale.length / rows.length, 1)})</td></tr>
+  <tr><th>Intake age min / mean / max</th><td>${Math.min(...ages).toFixed(1)} / ${mean(ages).toFixed(1)} / ${Math.max(...ages).toFixed(1)} min</td></tr>
+</tbody></table></div>
+<div class="aside">Two things were checked rather than assumed. <b>No information leaked</b>:
+the evidence comes from <code>action=compare</code> of a revision against its parent, which is
+immutable and carries no trace of a later revert, so a stale edit looks exactly like a fresh
+one. And <b>neither arm was favoured</b> &mdash; the stale rows split almost evenly. Every row
+carries both <code>editedAt</code> and <code>assignedAt</code>, so you can redo this split
+yourself from <a href="${REPO}/blob/main/data/edits.jsonl">the raw log</a> without trusting us.</div>
 
-<h2 class="sec">Who did the reverting</h2>
-<p class="note-p">Pre-registered limitation: anti-vandalism bots act within seconds, so for
-blatant cases an arm may be re-deriving an existing bot's rules rather than finding
-anything. Counted separately for that reason.</p>
+<h2>Who did the reverting</h2>
+<p class="figsub">A pre-registered limitation: anti-vandalism bots act within seconds, so for
+blatant cases an arm may be re-deriving an existing bot's rules rather than finding anything.
+Counted separately for that reason.</p>
 <div class="scroll"><table class="narrow">
-<thead><tr><th>reverted by</th><th>count</th><th>share</th></tr></thead>
+<thead><tr><th>Reverted by</th><th>Count</th><th>Share</th></tr></thead>
 <tbody>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
   `<tr><th>${esc(k)}</th><td>${n}</td><td>${pct(n / revTotal)}</td></tr>`).join("\n")}</tbody></table></div>
 
-<h2 class="sec">Failed model calls</h2>
-<p class="note-p">Pre-registered void condition: above <b>5%</b> of the model arm's exposures
+<h2>Failed model calls</h2>
+<p class="figsub">A pre-registered void condition: above <b>5%</b> of the model arm's exposures
 the run is reported as compromised, because a failed call biases that arm downward.</p>
-<div class="panel"><dl class="kv">
-  <dt>failed</dt><dd><b class="${errRate > 0.05 ? "bad" : "good"}">${errs.length} of ${modelExp} = ${pct(errRate)}</b></dd>
-  <dt>threshold</dt><dd>5%</dd>
-  <dt>status</dt><dd>${errRate > 0.05 ? '<b class="bad">above threshold &mdash; run compromised</b>' : "below threshold"}</dd>
-</dl></div>
-${errs.length ? `<p class="note-p" style="margin-top:12px">${errs.map((r) =>
+<div class="scroll"><table class="kv2"><tbody>
+  <tr><th>Failed</th><td class="${errRate > 0.05 ? "bad" : "good"}">${errs.length} of ${modelExp} = ${pct(errRate)}</td></tr>
+  <tr><th>Threshold</th><td>5%</td></tr>
+  <tr><th>Status</th><td>${errRate > 0.05
+    ? '<span class="bad">above threshold &mdash; run compromised</span>' : "below threshold"}</td></tr>
+</tbody></table></div>
+${errs.length ? `<p class="figsub" style="margin-top:14px">${errs.map((r) =>
   `<code>${esc(r.assignedAt.slice(0, 16))}Z</code> rev ${r.revid} &mdash; ${esc(r.error)}`).join("<br>")}</p>` : ""}
 
-<h2 class="sec">The last ${Math.min(FEED_ROWS, rows.length)} edits</h2>
-<p class="note-p">Every title links to the real diff on Wikipedia, so you can check any row
-yourself. <b>age</b> is how stale the edit was when it was assigned; amber means its revert
+<h2>The last ${Math.min(FEED_ROWS, rows.length)} edits</h2>
+<p class="figsub">Every title links to the real diff on Wikipedia, so you can check any row
+yourself. <b>Age</b> is how stale the edit was when it was assigned; amber means its revert
 window had already closed.</p>
-<div class="scroll feed"><table>
-<thead><tr><th>assigned</th><th>arm</th><th>article</th><th>bytes</th><th>age</th><th>call</th><th>outcome</th></tr></thead>
+<div class="scroll wide feed"><table>
+<thead><tr><th>Assigned</th><th>Arm</th><th>Article</th><th>Bytes</th><th>Age</th><th>Call</th><th>Outcome</th></tr></thead>
 <tbody>${feed()}</tbody></table></div>
 
-<h2 class="sec">What this does not show</h2>
-<ol class="note-p" style="font-size:14px;padding-left:22px">
+<h2>What this does not show</h2>
+<ol class="notes">
   <li><b>Reverted is not vandalism.</b> Good-faith mistakes and content disputes get reverted
       too. We predict &ldquo;will this be reverted&rdquo; and claim nothing more. The oracle is noisy.</li>
   <li><b>A filtered slice.</b> Anonymous, non-bot, article-space edits with no edit summary.
@@ -348,9 +456,9 @@ window had already closed.</p>
 
 <div class="foot">
   Generated by <code>src/publish.mjs</code> from
-  <a href="${REPO}/blob/main/data/edits.jsonl">data/edits.jsonl</a>, using the same
-  arithmetic as the Markdown report &mdash; one module, so the two cannot disagree.
-  No client-side JavaScript; nothing on this page is computed in your browser.<br><br>
+  <a href="${REPO}/blob/main/data/edits.jsonl">data/edits.jsonl</a>, using the same arithmetic
+  as the Markdown report &mdash; one module, so the two cannot disagree. No client-side
+  JavaScript, no webfont, no network: nothing on this page is computed in your browser.<br><br>
   <a href="${REPO}">Source</a> &middot;
   <a href="${REPO}/blob/main/PREREGISTRATION.md">Pre-registration</a> &middot;
   <a href="${REPO}/blob/main/CALIBRATION.md">Calibration</a> &middot;

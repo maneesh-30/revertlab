@@ -2,647 +2,725 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>revertlab &mdash; results</title>
+<meta name="color-scheme" content="light">
+<title>revertlab &mdash; does the model earn its keep?</title>
 <meta name="description" content="An A/B test whose answer key comes from Wikipedia, an hour late. Does a language model predict reverted edits better than a byte-count rule?">
 <style>
 :root{
-  --bg:#0b0e14; --panel:#131822; --panel2:#0f141c; --line:#232c3b;
-  --fg:#e6edf3; --dim:#8b98a9; --faint:#5b6675;
-  --good:#3fb950; --bad:#f85149; --warn:#d29922;
-  --rules:#58a6ff; --model:#a371f7;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --paper:#fbfaf7; --ink:#1c1b19; --head:#15140f;
+  --muted:#54504a; --soft:#6e675e; --faint:#8e867b;
+  --rule:#e0dbd1; --hair:#eeeae2; --wash:#f4f1ea;
+  --good:#2f7d4f; --bad:#b4452f; --warn:#8a6714; --amber:#d9a441;
+  --quiet:#d8d2c7; --mark:#fdf0cf;
+  --rules:#2f6690; --model:#a8552a;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
 }
 *{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--fg);
-  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  -webkit-font-smoothing:antialiased}
-.wrap{max-width:1080px;margin:0 auto;padding:48px 16px 80px}
-a{color:var(--rules)}
-h1{font:700 30px/1.2 inherit;margin:0 0 6px;letter-spacing:-.02em}
-h1 em{font-style:normal;color:var(--faint);font-weight:400}
-.tagline{color:var(--dim);font-size:17px;margin:0 0 20px;max-width:64ch}
-h2.sec{font:700 20px/1.3 inherit;margin:52px 0 6px;letter-spacing:-.01em}
-h3{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;
-  color:var(--dim);margin:34px 0 10px}
-p{margin:0 0 14px}
-.note-p{color:var(--dim);font-size:13.5px;margin:0 0 12px;max-width:78ch}
-code{font:.88em var(--mono);background:var(--panel2);border:1px solid var(--line);
-  border-radius:4px;padding:1px 5px}
-.badges{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px;align-items:center}
-.badge{font:12px/1 var(--mono);padding:6px 11px;border-radius:99px;
-  border:1px solid var(--line);background:var(--panel);color:var(--dim)}
-.badge.live{color:var(--good);border-color:#1d4429}
-.badge.done{color:var(--rules)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
-.callout{border-left:3px solid var(--warn);background:var(--panel);
-  border-radius:0 10px 10px 0;padding:16px 20px;margin:0 0 20px}
-.callout b{color:var(--warn)}
-.arms{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0 0}
-.arm{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-  padding:20px 22px 18px;position:relative;overflow:hidden}
-.arm::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
-.arm h2{margin:0 0 3px;font:700 18px/1 var(--mono);color:var(--c)}
-.arm .sub{color:var(--faint);font:12px/1.5 var(--mono);margin:0 0 18px}
-.bignums{display:flex;gap:22px;margin:0 0 14px}
-.big b{display:block;font:700 28px/1 var(--mono);letter-spacing:-.02em}
-.big small{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
-.bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;
-  border:1px solid var(--line);margin:0 0 6px}
-.bar i{display:block;height:100%;background:var(--c)}
-.barlabel{font:11.5px/1 var(--mono);color:var(--faint);display:flex;
-  justify-content:space-between;margin:0 0 16px}
-dl{margin:0;font:12.5px/1 var(--mono);border-top:1px solid var(--line)}
-dl>div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
-dl>div:last-child{border-bottom:0}
-dt{color:var(--dim)} dd{margin:0;font-weight:600}
-dd em{font-style:normal;color:var(--warn);font-weight:400;font-size:11px}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:17px/1.66 var(--serif);-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:56px 22px 90px}
+a{color:var(--rules);text-decoration:none;border-bottom:1px solid #c3d2de}
+a:hover{border-bottom-color:var(--rules)}
+p{margin:0 0 16px}
+
+/* ---- masthead ---- */
+.kicker{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:11px}
+h1{font:700 37px/1.17 var(--serif);margin:0 0 13px;letter-spacing:-.4px;color:var(--head)}
+.dek{font:400 18.5px/1.6 var(--serif);color:var(--muted);margin:0 0 20px}
+.stamps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stamp{display:inline-flex;align-items:center;gap:7px;font:500 11.5px var(--sans);
+  padding:4px 11px;border-radius:4px;border:1px solid var(--rule);color:var(--soft);
+  background:#fff}
+.stamp.live{color:#3f7a4e;background:#eaf3ec;border-color:#cfe3d4}
+.stamp.live i{width:6px;height:6px;border-radius:50%;background:#3f7a4e;display:block}
+.rule{height:1px;background:var(--rule);margin:26px 0}
+
+/* ---- structure ---- */
+h2{font:700 25px/1.25 var(--serif);margin:48px 0 12px;letter-spacing:-.25px;color:var(--head)}
+.lede{font:400 20px/1.62 var(--serif);color:#262320;margin:0 0 18px}
+/* box-shadow, not padding: padding would push the following comma or full
+   stop away from the highlighted phrase and read as a stray space. */
+.lede b{font-weight:700;color:var(--head);background:var(--mark);border-radius:2px;
+  box-shadow:0 0 0 3px var(--mark);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.callout{border-left:3px solid var(--amber);padding:3px 0 3px 16px;margin:0 0 28px;
+  font:400 16px/1.6 var(--serif);color:var(--muted)}
+.callout b{color:var(--head);font-weight:600}
+.aside{border-left:2px solid var(--amber);padding:2px 0 2px 15px;margin:26px 0;
+  font:400 16px/1.6 var(--serif);color:var(--muted)}
+.aside b{color:var(--head);font-weight:600}
+
+/* ---- figures ---- */
+.fig{margin:28px 0 10px}
+.figtitle{font:600 12.5px var(--sans);letter-spacing:.03em;color:var(--head);margin-bottom:3px}
+.figsub{font:400 12.5px/1.55 var(--sans);color:var(--faint);margin-bottom:16px;max-width:72ch}
+.armfig{margin-bottom:19px}
+.armhead{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-bottom:7px}
+.armname{font:600 14.5px var(--sans);color:var(--head)}
+.armname em{font-style:normal;font-weight:400;color:var(--faint)}
+.armn{font:400 12.5px var(--sans);color:var(--faint);white-space:nowrap}
+.stack{display:flex;height:34px;border-radius:3px;overflow:hidden;background:var(--quiet)}
+.seg{display:grid;place-items:center;font:600 11.5px var(--sans);min-width:0;
+  overflow:hidden;white-space:nowrap}
+.s-caught{background:var(--good);color:#fff}
+.s-false{background:var(--amber);color:#4a3708}
+.s-missed{background:var(--bad);color:#fff}
+.s-quiet{background:var(--quiet);color:#7c746a}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;
+  font:400 12px var(--sans);color:var(--soft)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:2px;display:block}
+.legend em{font-style:normal;font-weight:600}
+
+/* ---- tables ---- */
+.scroll{overflow-x:auto;margin:0 0 6px}
+/* Reference tables are figures, not prose: on a wide screen let them bleed
+   past the 760px measure rather than forcing a horizontal scroll. */
+@media (min-width:1000px){ .fig .scroll,.scroll.wide{margin-left:-92px;margin-right:-92px} }
+table{border-collapse:collapse;width:100%;font:400 13px/1.45 var(--sans);min-width:640px}
+table.narrow{min-width:430px}
+table.kv2{min-width:0}
+th,td{text-align:right;padding:9px 11px 9px 0;border-bottom:1px solid var(--hair);
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{color:var(--faint);font:600 10.5px var(--sans);letter-spacing:.07em;
+  text-transform:uppercase;border-bottom:1px solid var(--rule)}
+tbody th{text-align:left;color:var(--head);font-weight:600}
+thead th:first-child{text-align:left}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+td code,th code{font:11px var(--mono);background:none;border:0;padding:0;color:inherit}
+code{font:.86em var(--mono);background:var(--wash);border:1px solid var(--hair);
+  border-radius:3px;padding:1px 5px}
 .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
 .dimmed{color:var(--faint)}
-.scroll{overflow-x:auto;margin:0 0 18px}
-table{border-collapse:collapse;width:100%;font:12.5px/1.4 var(--mono);min-width:620px}
-table.narrow{min-width:420px}
-th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-thead th{color:var(--faint);font-weight:500;font-size:11px;text-transform:uppercase;
-  letter-spacing:.05em;border-bottom:1px solid var(--line)}
-tbody th{text-align:left;color:var(--fg);font-weight:600}
-thead th:first-child,tbody th{text-align:left}
-td code,th code{background:none;border:0;padding:0;font-size:11px}
-.feed table{min-width:720px}
+.why{text-align:left;white-space:normal;color:var(--soft);font-size:12.5px;
+  padding-left:16px;min-width:215px}
+.kv2 th{text-align:left;font-weight:400;color:var(--soft);white-space:normal}
+.kv2 td{text-align:right;color:var(--head);font-weight:600}
+
+/* ---- feed ---- */
+.feed table{min-width:700px}
 .feed thead th:nth-child(3){text-align:left}
-.feed td.t{color:var(--faint);text-align:left}
-.feed td.ti{text-align:left;max-width:280px;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;font-family:inherit;font-size:13px}
-.feed td.num{color:var(--dim)}
-.feed tr.err{background:#1a1410}
-.pill{font:11px/1 var(--mono);padding:4px 8px;border-radius:99px;display:inline-block}
-.pill.r{color:var(--rules);background:#0d2742} .pill.m{color:var(--model);background:#241a38}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:0 22px;font:13px/1.9 var(--mono);margin:0}
-.kv dt{color:var(--dim)} .kv dd{margin:0}
-.foot{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);
-  color:var(--faint);font-size:13px}
-@media (max-width:760px){
-  .wrap{padding:30px 16px 60px} h1{font-size:25px} .arms{grid-template-columns:1fr}
-  .bignums{gap:16px} .big b{font-size:24px}
+.feed td.t{color:var(--faint);text-align:left;font:400 12px var(--mono)}
+.feed td.ti{text-align:left;max-width:270px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;font-size:13px}
+.feed td.num{color:var(--soft);font:400 12px var(--mono)}
+.feed tr.err{background:#fdf6ef}
+.pill{font:600 10px var(--sans);letter-spacing:.05em;text-transform:uppercase;
+  padding:3px 8px;border-radius:3px;display:inline-block}
+.pill.r{color:var(--rules);background:#e8f0f6} .pill.m{color:var(--model);background:#f8ece3}
+
+/* ---- notes list ---- */
+ol.notes{margin:0;padding-left:22px;font:400 16.5px/1.62 var(--serif);color:var(--muted)}
+ol.notes li{margin-bottom:11px}
+ol.notes b{color:var(--head);font-weight:600}
+
+.foot{margin-top:58px;padding-top:22px;border-top:1px solid var(--rule);
+  color:var(--faint);font:400 13.5px/1.7 var(--sans)}
+.foot a{color:var(--soft);border-bottom-color:var(--rule)}
+.foot a:hover{color:var(--rules)}
+
+@media (max-width:620px){
+  .wrap{padding:34px 18px 60px}
+  body{font-size:16px} h1{font-size:28px} .dek{font-size:17px}
+  .lede{font-size:18px} h2{font-size:21px}
+  .armhead{flex-direction:column;gap:2px}
 }
 </style>
 </head><body><div class="wrap">
 
-<h1>revertlab <em>&mdash; results</em></h1>
-<p class="tagline">An A/B test whose answer key comes from Wikipedia, an hour late.
-Does a language model predict which edits get reverted better than a byte-count rule does?</p>
+<div class="kicker">Pre-registered 26 Nov &middot; 12 h 59 m before the first data point</div>
+<h1>Does the model earn its keep?</h1>
+<p class="dek">A live A/B test on real Wikipedia edits. Two strategies predict which anonymous
+edits are about to be reverted; Wikipedia supplies the answer key an hour later, and has no
+idea it is being tested.</p>
 
-<div class="badges">
-  <span class="badge live">collecting</span>
-  <span class="badge">151 edits</span>
-  <span class="badge">generated 2026-11-26 15:57Z</span>
-  <span class="badge">Toggle Wars &middot; Track 01</span>
+<div class="stamps">
+  <span class="stamp live"><i></i>Collecting</span>
+  <span class="stamp">220 edits</span>
+  <span class="stamp">Generated 2026-11-26 19:50Z</span>
+  <span class="stamp">Toggle Wars &middot; Track 01</span>
 </div>
+
+<div class="rule"></div>
 
 <div class="callout">
-  <b>Provisional. Nothing here is a result yet.</b><br>
+  <b>Provisional. Nothing here is a result yet.</b>
   Collection runs until <b>2026-11-28 12:30Z</b>
-  (2026-11-28 18:00 IST), fixed in advance so it cannot be stopped the moment the
-  numbers look pleasing.
+  (2026-11-28 18:00 IST), fixed in advance so it cannot be stopped the moment the numbers
+  look pleasing.
   Both arms are past Flagsmith's 50-identity reporting floor.
-  The winner is decided by <b>Flagsmith's Bayesian engine</b>, not by this page &mdash;
-  nothing here computes a win probability.
+  The winner is decided by <b>Flagsmith's Bayesian engine</b>, not by this page &mdash; nothing
+  here computes a win probability.
 </div>
 
-<h2 class="sec">The question</h2>
+<p class="lede">Of the <b>45 edits reverted so far</b>, the model flagged
+<b>19 of the 23</b> it was shown. The byte-count rule flagged
+<b>1 of its 22</b>. But the model reached that by calling
+<b>62.6% of every edit suspicious</b> &mdash; which is exactly why the guardrail
+metric exists.</p>
+
+<div class="fig">
+  <div class="figtitle">Figure 1 &mdash; what each arm actually did with the edits it saw</div>
+  <div class="figsub">Each bar is one arm's entire graded population. The four outcomes are
+    mutually exclusive, nothing is rescaled, and a segment too thin to label is still drawn.</div>
+<div class="armfig">
+  <div class="armhead">
+    <span class="armname">rules <em>&mdash; byte-count rule, no model call</em></span>
+    <span class="armn">103 graded &middot; 10 awaiting</span>
+  </div>
+  <div class="stack">
+    <div class="seg s-caught" style="width:0.97%" title="1 caught"></div>
+    <div class="seg s-false" style="width:1.94%" title="2 false alarms"></div>
+    <div class="seg s-missed" style="width:20.39%" title="21 missed">21 missed</div>
+    <div class="seg s-quiet" style="width:76.70%" title="79 correctly quiet">79 correctly quiet</div>
+  </div>
+</div>
+<div class="armfig">
+  <div class="armhead">
+    <span class="armname">model <em>&mdash; openai/gpt-oss-120b via Groq</em></span>
+    <span class="armn">95 graded &middot; 11 awaiting</span>
+  </div>
+  <div class="stack">
+    <div class="seg s-caught" style="width:20.00%" title="19 caught">19 caught</div>
+    <div class="seg s-false" style="width:44.21%" title="42 false alarms">42 false alarms</div>
+    <div class="seg s-missed" style="width:4.21%" title="4 missed"></div>
+    <div class="seg s-quiet" style="width:31.58%" title="30 correctly quiet">30 correctly quiet</div>
+  </div>
+</div>
+  <div class="legend">
+    <span><i style="background:var(--good)"></i>Caught a revert <em class="good">&middot; primary</em></span>
+    <span><i style="background:var(--amber)"></i>False alarm <em class="warn">&middot; guardrail</em></span>
+    <span><i style="background:var(--bad)"></i>Missed a revert</span>
+    <span><i style="background:var(--quiet)"></i>Correctly quiet</span>
+  </div>
+</div>
+
+<div class="fig">
+  <div class="figtitle">Table 1 &mdash; the two scores that decide it</div>
+  <div class="figsub">Flagsmith's Bayesian engine calls the experiment at 95%. This table
+    describes the log; it does not decide anything.</div>
+  <div class="scroll"><table class="narrow">
+    <thead><tr><th></th><th>rules</th><th>model</th><th class="why">What it means</th></tr></thead>
+    <tbody>
+      <tr><th>Precision</th><td><b>33.3%</b></td><td><b>31.1%</b></td>
+        <td class="why">When it shouts, how often it is right. Chance alone scores
+          21.4% and 24.2% respectively.</td></tr>
+      <tr><th>Recall</th><td><b>4.5%</b></td><td><b>82.6%</b></td>
+        <td class="why">Of all the reverts it saw, how many it caught.</td></tr>
+      <tr><th>Flag rate</th><td>2.7%</td><td>62.6%</td>
+        <td class="why">How much of the stream it calls suspicious.</td></tr>
+      <tr><th>Failed calls</th><td>0</td><td>1 <span class="dimmed">(0.9%)</span></td>
+        <td class="why">Run is void above 5%. Below threshold.</td></tr>
+    </tbody></table></div>
+</div>
+
+<div class="aside">The rule has flagged
+<b>3 edits in 113</b>. That is not a strategy losing &mdash; it is a strategy
+barely playing. Read its 33.3% precision with that in mind: it is 3
+coin flips, and 1 landed.</div>
+
+<h2>The question</h2>
 <p>Most teams cannot answer <em>&ldquo;we added an AI step &mdash; is it earning its keep over the
 cheap heuristic it replaced?&rdquo;</em> Not because running two code paths is hard, but because
 nobody has the right answers to score against.</p>
 <p>Wikipedia has them and gives them away. Every edit either gets reverted or it does not,
-the API says which, and the verdict arrives about an hour late. That delay is the point:
-it is the shape of a real conversion funnel, where what you care about happens long after
-what you measured.</p>
+the API says which, and the verdict arrives about an hour late. That delay is the point: it
+is the shape of a real conversion funnel, where what you care about happens long after what
+you measured.</p>
 
-<h2 class="sec">The hypothesis, committed before any data existed</h2>
-<p><b>The model will catch more reverted edits than the rule, at the cost of more false alarms.</b></p>
-<div class="panel"><dl class="kv">
-  <dt>pre-registration committed</dt><dd><a href="https://github.com/maneesh-30/revertlab/commit/415d5f0">415d5f0</a> &middot; 2026-11-26 00:52 IST</dd>
-  <dt>first exposure recorded</dt><dd>2026-11-26 13:51 IST</dd>
-  <dt>gap</dt><dd><b>12 h 59 min</b></dd>
-</dl></div>
-<p class="note-p" style="margin-top:12px">The hypothesis could not have been chosen to fit the
+<h2>The hypothesis, committed before any data existed</h2>
+<p><b>The model will catch more reverted edits than the rule, at the cost of more false
+alarms.</b></p>
+<div class="scroll"><table class="kv2"><tbody>
+  <tr><th>Pre-registration committed</th><td><a href="https://github.com/maneesh-30/revertlab/commit/415d5f0">415d5f0</a> &middot; 2026-11-26 00:52 IST</td></tr>
+  <tr><th>First exposure recorded</th><td>2026-11-26 13:51 IST</td></tr>
+  <tr><th>Gap</th><td>12 h 59 min</td></tr>
+</tbody></table></div>
+<p class="figsub" style="margin-top:14px">The hypothesis could not have been chosen to fit the
 result, because the result did not exist yet. Every later change to that document is an
-appended, dated amendment &mdash; including one written <em>after</em> data existed.
-See <a href="https://github.com/maneesh-30/revertlab/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a>.</p>
+appended, dated amendment &mdash; including one written <em>after</em> data existed. See
+<a href="https://github.com/maneesh-30/revertlab/blob/main/PREREGISTRATION.md">PREREGISTRATION.md</a>.</p>
 
-<h2 class="sec">The two arms</h2>
-<div class="arms">
-<div class="arm" style="--c:var(--rules)">
-  <h2>rules</h2>
-  <p class="sub">Flagsmith <code>control</code> &middot; byte-count rule &middot; no model call</p>
-  <div class="bignums">
-    <div class="big"><b>33%</b><small>precision</small></div>
-    <div class="big"><b>8%</b><small>recall</small></div>
-    <div class="big"><b>4%</b><small>flag rate</small></div>
-  </div>
-  <div class="bar"><i style="width:4.2%"></i></div>
-  <div class="barlabel"><span>flagged 3</span><span>of 71 exposures</span></div>
-  <dl>
-    <div><dt>exposures</dt><dd>71</dd></div>
-    <div><dt><code>caught_revert</code></dt><dd class="good">1</dd></div>
-    <div><dt><code>false_alarm</code></dt><dd class="bad">2</dd></div>
-    <div><dt>missed reverts</dt><dd>11</dd></div>
-    <div><dt>correctly quiet</dt><dd>51</dd></div>
-    <div><dt>awaiting the answer</dt><dd>6</dd></div>
-    <div><dt>failed calls</dt><dd>0</dd></div>
-  </dl>
-</div>
-<div class="arm" style="--c:var(--model)">
-  <h2>model</h2>
-  <p class="sub">Flagsmith <code>Variant_1</code> &middot; openai/gpt-oss-120b via Groq</p>
-  <div class="bignums">
-    <div class="big"><b>29%</b><small>precision</small></div>
-    <div class="big"><b>86%</b><small>recall</small></div>
-    <div class="big"><b>65%</b><small>flag rate</small></div>
-  </div>
-  <div class="bar"><i style="width:65.0%"></i></div>
-  <div class="barlabel"><span>flagged 52</span><span>of 80 exposures</span></div>
-  <dl>
-    <div><dt>exposures</dt><dd>80</dd></div>
-    <div><dt><code>caught_revert</code></dt><dd class="good">12</dd></div>
-    <div><dt><code>false_alarm</code></dt><dd class="bad">29</dd></div>
-    <div><dt>missed reverts</dt><dd>2</dd></div>
-    <div><dt>correctly quiet</dt><dd>23</dd></div>
-    <div><dt>awaiting the answer</dt><dd>13</dd></div>
-    <div><dt>failed calls</dt><dd class="warn">1</dd></div>
-  </dl>
-</div>
-</div>
-<p class="note-p" style="margin-top:16px"><b>rules</b> flags an edit if the net byte change is
-at most &minus;500, or the absolute change at least 1000. <b>model</b> sends the title, byte
-change and extracted diff to a frozen prompt and reads back <code>SUSPICIOUS</code> or
-<code>FINE</code>. Both emit the same binary label, so they are directly comparable.
-One edit enters every 3 minutes; the rest of the stream is discarded.</p>
+<h2>The two arms</h2>
+<p><b>rules</b> flags an edit if the net byte change is at most &minus;500, or the
+absolute change at least 1000. <b>model</b> sends the title, byte change and
+extracted diff to a frozen prompt and reads back <code>SUSPICIOUS</code> or <code>FINE</code>.
+Both emit the same binary label, so they are directly comparable. One edit enters every
+3 minutes; the rest of the stream is discarded.</p>
+<p>Flagsmith assigns each edit to an arm and records the exposure, then receives the
+conversion up to an hour later, keyed by the same identifier. The primary metric is
+<code>caught_revert</code>; the guardrail is <code>false_alarm</code>, and it runs
+downward, so an arm cannot win by shouting at everything.</p>
 
-<h2 class="sec">Outcomes</h2>
-<p class="note-p">Four mutually exclusive outcomes per edit, plus failed calls, which are
+<h2>Outcomes, counted both ways</h2>
+<p class="figsub">Four mutually exclusive outcomes per edit, plus failed calls, which are
 counted and then excluded from every rate: a failed call is an exposure that could never
 convert.</p>
 
-<h3>All edits</h3>
-<p class="note-p">Every row, including the 22 assigned after their revert window had already
+<div class="figtitle">Table 2 &mdash; all edits</div>
+<div class="figsub">Every row, including the 22 assigned after their revert window had already
    closed. No row is excluded and no exposure withdrawn &mdash; a pre-registration that lets
-   you drop inconvenient data is worth nothing.</p>
-<div class="scroll"><table>
+   you drop inconvenient data is worth nothing.</div>
+<div class="scroll wide"><table>
 <thead><tr><th></th><th>exp</th><th>resolved</th><th>flags</th>
 <th><code>caught</code></th><th><code>false alarm</code></th><th>missed</th><th>quiet</th><th>err</th>
 <th>precision</th><th>recall</th><th>flag rate</th></tr></thead>
-<tbody><tr><th>rules</th><td>71</td><td>65</td>
+<tbody><tr><th>rules</th><td>113</td><td>103</td>
       <td>3</td><td class="good">1</td><td class="bad">2</td>
-      <td>11</td><td>51</td><td>0</td>
-      <td><b>33.3%</b></td><td><b>8.3%</b></td><td>4.2%</td></tr>
-<tr><th>model</th><td>80</td><td>66</td>
-      <td>52</td><td class="good">12</td><td class="bad">29</td>
-      <td>2</td><td>23</td><td>1</td>
-      <td><b>29.3%</b></td><td><b>85.7%</b></td><td>65.0%</td></tr></tbody></table></div>
-<p class="note-p"><b>Against chance</b> &mdash; post-hoc, <b>not pre-registered</b>, descriptive only.
-A coin flagging at the same rate would score each arm's own base revert rate.</p>
-<div class="scroll"><table class="narrow">
-<thead><tr><th></th><th>base revert rate</th><th>precision</th><th>chance would give</th><th>ratio</th></tr></thead>
-<tbody><tr><th>rules</th><td>18.5%</td><td>33.3%</td>
-      <td>18.5%</td><td><b>1.81&times;</b></td></tr>
-<tr><th>model</th><td>21.2%</td><td>29.3%</td>
-      <td>21.2%</td><td><b>1.38&times;</b></td></tr></tbody></table></div>
+      <td>21</td><td>79</td><td>0</td>
+      <td><b>33.3%</b></td><td><b>4.5%</b></td><td>2.7%</td></tr>
+<tr><th>model</th><td>107</td><td>95</td>
+      <td>67</td><td class="good">19</td><td class="bad">42</td>
+      <td>4</td><td>30</td><td>1</td>
+      <td><b>31.1%</b></td><td><b>82.6%</b></td><td>62.6%</td></tr></tbody></table></div>
+<div class="figsub" style="margin-top:18px"><b>Against chance</b> &mdash; post-hoc,
+<b>not pre-registered</b>, descriptive only. A coin flagging at the same rate would score
+each arm's own base revert rate.</div>
+<div class="scroll wide"><table class="narrow">
+<thead><tr><th></th><th>base rate</th><th>precision</th><th>chance gives</th><th>ratio</th></tr></thead>
+<tbody><tr><th>rules</th><td>21.4%</td><td>33.3%</td>
+      <td>21.4%</td><td><b>1.56&times;</b></td></tr>
+<tr><th>model</th><td>24.2%</td><td>31.1%</td>
+      <td>24.2%</td><td><b>1.29&times;</b></td></tr></tbody></table></div>
 
-<h3>Window still open at assignment</h3>
-<p class="note-p">Only the 129 rows that were genuine predictions, assigned while the
+<div style="height:36px"></div>
+
+<div class="figtitle">Table 3 &mdash; window still open at assignment</div>
+<div class="figsub">Only the 198 rows that were genuine predictions, assigned while the
    60-minute window was still open. This is the sample the
-   pre-registration intended.</p>
-<div class="scroll"><table>
+   pre-registration intended.</div>
+<div class="scroll wide"><table>
 <thead><tr><th></th><th>exp</th><th>resolved</th><th>flags</th>
 <th><code>caught</code></th><th><code>false alarm</code></th><th>missed</th><th>quiet</th><th>err</th>
 <th>precision</th><th>recall</th><th>flag rate</th></tr></thead>
-<tbody><tr><th>rules</th><td>60</td><td>54</td>
+<tbody><tr><th>rules</th><td>102</td><td>92</td>
       <td>3</td><td class="good">1</td><td class="bad">2</td>
-      <td>7</td><td>44</td><td>0</td>
-      <td><b>33.3%</b></td><td><b>12.5%</b></td><td>5.0%</td></tr>
-<tr><th>model</th><td>69</td><td>56</td>
-      <td>47</td><td class="good">9</td><td class="bad">27</td>
-      <td>2</td><td>18</td><td>0</td>
-      <td><b>25.0%</b></td><td><b>81.8%</b></td><td>68.1%</td></tr></tbody></table></div>
-<p class="note-p"><b>Against chance</b> &mdash; post-hoc, <b>not pre-registered</b>, descriptive only.
-A coin flagging at the same rate would score each arm's own base revert rate.</p>
+      <td>17</td><td>72</td><td>0</td>
+      <td><b>33.3%</b></td><td><b>5.6%</b></td><td>2.9%</td></tr>
+<tr><th>model</th><td>96</td><td>85</td>
+      <td>62</td><td class="good">16</td><td class="bad">40</td>
+      <td>4</td><td>25</td><td>0</td>
+      <td><b>28.6%</b></td><td><b>80.0%</b></td><td>64.6%</td></tr></tbody></table></div>
+<div class="figsub" style="margin-top:18px"><b>Against chance</b> &mdash; post-hoc,
+<b>not pre-registered</b>, descriptive only. A coin flagging at the same rate would score
+each arm's own base revert rate.</div>
+<div class="scroll wide"><table class="narrow">
+<thead><tr><th></th><th>base rate</th><th>precision</th><th>chance gives</th><th>ratio</th></tr></thead>
+<tbody><tr><th>rules</th><td>19.6%</td><td>33.3%</td>
+      <td>19.6%</td><td><b>1.70&times;</b></td></tr>
+<tr><th>model</th><td>23.5%</td><td>28.6%</td>
+      <td>23.5%</td><td><b>1.21&times;</b></td></tr></tbody></table></div>
+
+<h2>Why there are two tables</h2>
+<p>A defect in the intake queue let a backlog build, so some edits were assigned <em>after</em>
+their revert window had closed. Those rows are not predictions; they are judgements of edits
+that had already settled. The pre-registration had always said the backlog should be
+discarded, so this was a bug against the sealed document rather than a design change.</p>
+<div class="scroll"><table class="kv2"><tbody>
+  <tr><th>Rows</th><td>220</td></tr>
+  <tr><th>Window still open</th><td class="good">198 (90.0%)</td></tr>
+  <tr><th>Window already closed</th><td class="warn">22 (10.0%)</td></tr>
+  <tr><th>Intake age min / mean / max</th><td>0.4 / 14.8 / 112.7 min</td></tr>
+</tbody></table></div>
+<div class="aside">Two things were checked rather than assumed. <b>No information leaked</b>:
+the evidence comes from <code>action=compare</code> of a revision against its parent, which is
+immutable and carries no trace of a later revert, so a stale edit looks exactly like a fresh
+one. And <b>neither arm was favoured</b> &mdash; the stale rows split almost evenly. Every row
+carries both <code>editedAt</code> and <code>assignedAt</code>, so you can redo this split
+yourself from <a href="https://github.com/maneesh-30/revertlab/blob/main/data/edits.jsonl">the raw log</a> without trusting us.</div>
+
+<h2>Who did the reverting</h2>
+<p class="figsub">A pre-registered limitation: anti-vandalism bots act within seconds, so for
+blatant cases an arm may be re-deriving an existing bot's rules rather than finding anything.
+Counted separately for that reason.</p>
 <div class="scroll"><table class="narrow">
-<thead><tr><th></th><th>base revert rate</th><th>precision</th><th>chance would give</th><th>ratio</th></tr></thead>
-<tbody><tr><th>rules</th><td>14.8%</td><td>33.3%</td>
-      <td>14.8%</td><td><b>2.25&times;</b></td></tr>
-<tr><th>model</th><td>19.6%</td><td>25.0%</td>
-      <td>19.6%</td><td><b>1.27&times;</b></td></tr></tbody></table></div>
+<thead><tr><th>Reverted by</th><th>Count</th><th>Share</th></tr></thead>
+<tbody><tr><th>human</th><td>23</td><td>51.1%</td></tr>
+<tr><th>bot</th><td>18</td><td>40.0%</td></tr>
+<tr><th>untraced</th><td>4</td><td>8.9%</td></tr></tbody></table></div>
 
-<h2 class="sec">Why both tables</h2>
-<p>A defect in the intake queue let a backlog build, so some edits were assigned
-<em>after</em> their revert window had closed. Those rows are not predictions; they are
-judgements of edits that had already settled. The pre-registration had always said the
-backlog should be discarded, so this was a bug against the sealed document rather than a
-design change.</p>
-<div class="panel"><dl class="kv">
-  <dt>rows</dt><dd>151</dd>
-  <dt>window still open</dt><dd class="good">129 (85.4%)</dd>
-  <dt>window already closed</dt><dd class="warn">22 (14.6%)</dd>
-  <dt>intake age min / mean / max</dt><dd>0.4 / 20.0 / <b>112.7 min</b></dd>
-</dl></div>
-<p class="note-p" style="margin-top:12px">Two things were checked rather than assumed:
-<b>no information leaked</b> &mdash; the evidence comes from <code>action=compare</code> of a
-revision against its parent, which is immutable and carries no trace of a later revert, so
-a stale edit looks exactly like a fresh one &mdash; and <b>neither arm was favoured</b>, the
-stale rows having split almost evenly. Every row carries both <code>editedAt</code> and
-<code>assignedAt</code>, so you can redo this split yourself from
-<a href="https://github.com/maneesh-30/revertlab/blob/main/data/edits.jsonl">the raw log</a> without trusting us.</p>
-
-<h2 class="sec">Who did the reverting</h2>
-<p class="note-p">Pre-registered limitation: anti-vandalism bots act within seconds, so for
-blatant cases an arm may be re-deriving an existing bot's rules rather than finding
-anything. Counted separately for that reason.</p>
-<div class="scroll"><table class="narrow">
-<thead><tr><th>reverted by</th><th>count</th><th>share</th></tr></thead>
-<tbody><tr><th>bot</th><td>12</td><td>46.2%</td></tr>
-<tr><th>human</th><td>11</td><td>42.3%</td></tr>
-<tr><th>untraced</th><td>3</td><td>11.5%</td></tr></tbody></table></div>
-
-<h2 class="sec">Failed model calls</h2>
-<p class="note-p">Pre-registered void condition: above <b>5%</b> of the model arm's exposures
+<h2>Failed model calls</h2>
+<p class="figsub">A pre-registered void condition: above <b>5%</b> of the model arm's exposures
 the run is reported as compromised, because a failed call biases that arm downward.</p>
-<div class="panel"><dl class="kv">
-  <dt>failed</dt><dd><b class="good">1 of 80 = 1.3%</b></dd>
-  <dt>threshold</dt><dd>5%</dd>
-  <dt>status</dt><dd>below threshold</dd>
-</dl></div>
-<p class="note-p" style="margin-top:12px"><code>2026-11-26T10:28Z</code> rev 1388010151 &mdash; groq reply truncated at 512 tokens</p>
+<div class="scroll"><table class="kv2"><tbody>
+  <tr><th>Failed</th><td class="good">1 of 107 = 0.9%</td></tr>
+  <tr><th>Threshold</th><td>5%</td></tr>
+  <tr><th>Status</th><td>below threshold</td></tr>
+</tbody></table></div>
+<p class="figsub" style="margin-top:14px"><code>2026-11-26T10:28Z</code> rev 1388010151 &mdash; groq reply truncated at 512 tokens</p>
 
-<h2 class="sec">The last 40 edits</h2>
-<p class="note-p">Every title links to the real diff on Wikipedia, so you can check any row
-yourself. <b>age</b> is how stale the edit was when it was assigned; amber means its revert
+<h2>The last 40 edits</h2>
+<p class="figsub">Every title links to the real diff on Wikipedia, so you can check any row
+yourself. <b>Age</b> is how stale the edit was when it was assigned; amber means its revert
 window had already closed.</p>
-<div class="scroll feed"><table>
-<thead><tr><th>assigned</th><th>arm</th><th>article</th><th>bytes</th><th>age</th><th>call</th><th>outcome</th></tr></thead>
+<div class="scroll wide feed"><table>
+<thead><tr><th>Assigned</th><th>Arm</th><th>Article</th><th>Bytes</th><th>Age</th><th>Call</th><th>Outcome</th></tr></thead>
 <tbody><tr class="">
-  <td class="t">15:55</td>
+  <td class="t">19:47</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388097415" target="_blank" rel="noopener">Anthony Russell (bishop)</a></td>
-  <td class="num">+121</td>
-  <td class="num">2m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:52</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388096928" target="_blank" rel="noopener">Makedonia (newspaper)</a></td>
-  <td class="num">+1469</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388139668" target="_blank" rel="noopener">Spread Your Love (Earth, Wind &amp; Fire song)</a></td>
+  <td class="num">0</td>
   <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
+  <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">15:49</td>
+  <td class="t">19:44</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388096489" target="_blank" rel="noopener">Willow (TV series)</a></td>
-  <td class="num">+34</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:46</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388096127" target="_blank" rel="noopener">The Final Storm (film)</a></td>
-  <td class="num">+93</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:43</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388095670" target="_blank" rel="noopener">John Brown (basketball, born 1992)</a></td>
-  <td class="num">+75</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:40</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388095237" target="_blank" rel="noopener">Rupert Bear, Follow the Magic...</a></td>
-  <td class="num">+48</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:37</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388094872" target="_blank" rel="noopener">Robin Bridgeman, 3rd Viscount Bridgeman</a></td>
-  <td class="num">-128</td>
-  <td class="num">2m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:34</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388094299" target="_blank" rel="noopener">Matteo Badilatti</a></td>
-  <td class="num">+386</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:31</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388093867" target="_blank" rel="noopener">Anthropic</a></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388138963" target="_blank" rel="noopener">Tiptoe Giants</a></td>
   <td class="num">+8</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:28</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388093265" target="_blank" rel="noopener">South Cherry Street Historic District (Greenville, Kentucky)</a></td>
-  <td class="num">+386</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:25</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388092889" target="_blank" rel="noopener">List of awards and nominations received by Frances McDormand</a></td>
-  <td class="num">0</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:22</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388092328" target="_blank" rel="noopener">Khaledabad</a></td>
-  <td class="num">+386</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:19</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388091836" target="_blank" rel="noopener">2026–27 AFC Champions League Two</a></td>
-  <td class="num">+12</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:16</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388091704" target="_blank" rel="noopener">Salem, New Mexico</a></td>
-  <td class="num">+386</td>
-  <td class="num">1m</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">15:13</td>
+  <td class="t">19:41</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388090888" target="_blank" rel="noopener">Edan Lui</a></td>
-  <td class="num">+9</td>
-  <td class="num">3m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388138320" target="_blank" rel="noopener">Ipaglaban Mo!</a></td>
+  <td class="num">-9</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">15:10</td>
+  <td class="t">19:38</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388090376" target="_blank" rel="noopener">List of current champions in All Elite Wrestling</a></td>
-  <td class="num">+27</td>
-  <td class="num">3m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388137610" target="_blank" rel="noopener">United States Naval Station White&#39;s Island, Bermuda</a></td>
+  <td class="num">-11</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">15:07</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388089758" target="_blank" rel="noopener">List of hereditary peers removed under the House of Lords Act 1999</a></td>
-  <td class="num">+48</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:04</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388089332" target="_blank" rel="noopener">Mali national under-17 football team</a></td>
-  <td class="num">0</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">15:01</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388088730" target="_blank" rel="noopener">Ustków, Łódź Voivodeship</a></td>
-  <td class="num">+386</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:58</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388088273" target="_blank" rel="noopener">List of programs broadcast by CTV and CTV2</a></td>
-  <td class="num">+912</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:55</td>
+  <td class="t">19:35</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388087735" target="_blank" rel="noopener">List of current champions in New Japan Pro-Wrestling</a></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388136832" target="_blank" rel="noopener">Anton Drexler</a></td>
+  <td class="num">-1</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:32</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388136132" target="_blank" rel="noopener">Donkey Kong Bananza</a></td>
   <td class="num">+18</td>
-  <td class="num">2m</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
+  <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:52</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388087034" target="_blank" rel="noopener">Diés Iraé</a></td>
-  <td class="num">+205</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:49</td>
+  <td class="t">19:29</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388086342" target="_blank" rel="noopener">List of current champions in New Japan Pro-Wrestling</a></td>
-  <td class="num">-305</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="bad">&#10007; false alarm</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:46</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388086117" target="_blank" rel="noopener">The Misanthrope (Bruegel)</a></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388135582" target="_blank" rel="noopener">HMCS Somers Isles</a></td>
   <td class="num">+10</td>
-  <td class="num">1m</td>
+  <td class="num">3m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
+  <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:43</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388085378" target="_blank" rel="noopener">Mai Bhago</a></td>
-  <td class="num">+50</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:40</td>
+  <td class="t">19:26</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388084915" target="_blank" rel="noopener">Big Brother 11</a></td>
-  <td class="num">+98</td>
-  <td class="num">2m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388134775" target="_blank" rel="noopener">Viacom (2005–2019)</a></td>
+  <td class="num">+34</td>
+  <td class="num">4m</td>
   <td><b class="bad">suspicious</b></td>
-  <td><span class="bad">&#10007; false alarm</span></td>
+  <td><span class="dimmed">awaiting</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:37</td>
+  <td class="t">19:23</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388084231" target="_blank" rel="noopener">Big Brother 9</a></td>
-  <td class="num">+77</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:34</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388083551" target="_blank" rel="noopener">Oatnasio da Silva</a></td>
-  <td class="num">-149</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:31</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388082793" target="_blank" rel="noopener">Ahmed Abdin</a></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388134192" target="_blank" rel="noopener">Larry Poindexter</a></td>
   <td class="num">-16</td>
   <td class="num">3m</td>
   <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:20</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388133539" target="_blank" rel="noopener">NRS Bermuda</a></td>
+  <td class="num">+10</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:17</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388132858" target="_blank" rel="noopener">Cooper Lutkenhaus</a></td>
+  <td class="num">+3</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:14</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388132335" target="_blank" rel="noopener">Nathaniel (TV series)</a></td>
+  <td class="num">-10</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:11</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388131642" target="_blank" rel="noopener">Final Destination 2</a></td>
+  <td class="num">0</td>
+  <td class="num">3m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:08</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388131036" target="_blank" rel="noopener">Home Alone 3</a></td>
+  <td class="num">+9</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:05</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388130497" target="_blank" rel="noopener">Universal Orlando&#39;s Horror Make-Up Show</a></td>
+  <td class="num">+21</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">19:02</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388130004" target="_blank" rel="noopener">Blood &amp; Guts (2026)</a></td>
+  <td class="num">+30</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:59</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388129513" target="_blank" rel="noopener">Stephen Fry bibliography and filmography</a></td>
+  <td class="num">-52</td>
+  <td class="num">3m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:56</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388128840" target="_blank" rel="noopener">Movimento Vem pra Rua</a></td>
+  <td class="num">-7</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:53</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388128263" target="_blank" rel="noopener">The Lost Bus (soundtrack)</a></td>
+  <td class="num">+97</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:50</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388127686" target="_blank" rel="noopener">Mana Ashida</a></td>
+  <td class="num">+10</td>
+  <td class="num">3m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:47</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388127124" target="_blank" rel="noopener">Nathaniel (TV series)</a></td>
+  <td class="num">-78</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">awaiting</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:44</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388126521" target="_blank" rel="noopener">Jahmyr Gibbs</a></td>
+  <td class="num">+24</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="bad">&#10007; missed</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:41</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388125978" target="_blank" rel="noopener">When Mom Is Away... With the In-laws</a></td>
+  <td class="num">+83</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:28</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388082252" target="_blank" rel="noopener">Nathan Cofnas</a></td>
-  <td class="num">+214</td>
+  <td class="t">18:38</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388125458" target="_blank" rel="noopener">Father There Is Only One (franchise)</a></td>
+  <td class="num">+46</td>
   <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:35</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388125093" target="_blank" rel="noopener">Upper Canada</a></td>
+  <td class="num">-9</td>
+  <td class="num">2m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:32</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388124258" target="_blank" rel="noopener">Polish Orthodox Church</a></td>
+  <td class="num">+388</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:29</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388123635" target="_blank" rel="noopener">Jan Mautner</a></td>
+  <td class="num">-46</td>
+  <td class="num">4m</td>
   <td><b class="bad">suspicious</b></td>
   <td><span class="good">&#10003; caught</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:25</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388081704" target="_blank" rel="noopener">Grammy Award for Best Latin Recording</a></td>
-  <td class="num">+4</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:22</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388081077" target="_blank" rel="noopener">2026–27 AFC Champions League Two group stage</a></td>
-  <td class="num">+10</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:19</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388080672" target="_blank" rel="noopener">Auburn Tigers football</a></td>
-  <td class="num">0</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:16</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388080158" target="_blank" rel="noopener">Frank Vincent (footballer)</a></td>
-  <td class="num">+850</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:13</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388079453" target="_blank" rel="noopener">Suzuki Equator</a></td>
-  <td class="num">-5</td>
-  <td class="num">2m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">14:10</td>
+  <td class="t">18:26</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388078704" target="_blank" rel="noopener">List of high school football rivalries more than 100 years old</a></td>
-  <td class="num">+101</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388123021" target="_blank" rel="noopener">Nisour Square massacre</a></td>
+  <td class="num">+467</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="good">&#10003; caught</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:20</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388121866" target="_blank" rel="noopener">Wayne Stephenson</a></td>
+  <td class="num">+4</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:17</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388121331" target="_blank" rel="noopener">The Fantastic Four: First Steps</a></td>
+  <td class="num">-14</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="bad">&#10007; missed</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:14</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388120787" target="_blank" rel="noopener">Make America Great Again Inc.</a></td>
+  <td class="num">-89</td>
   <td class="num">3m</td>
   <td><b class="bad">suspicious</b></td>
   <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:07</td>
+  <td class="t">18:11</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388120124" target="_blank" rel="noopener">Mika Kikuchi</a></td>
+  <td class="num">+8</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:08</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388077880" target="_blank" rel="noopener">Military art</a></td>
-  <td class="num">+215</td>
-  <td class="num">3m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388119634" target="_blank" rel="noopener">Mainframe Studios</a></td>
+  <td class="num">+4</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:04</td>
+  <td class="t">18:05</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388118919" target="_blank" rel="noopener">Bardel Entertainment</a></td>
+  <td class="num">+5</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">18:02</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388077182" target="_blank" rel="noopener">Christina Rossetti</a></td>
-  <td class="num">+16</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388118320" target="_blank" rel="noopener">Food 4 Less</a></td>
+  <td class="num">-1</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">17:59</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388118033" target="_blank" rel="noopener">Ayumi Kinoshita</a></td>
+  <td class="num">-3</td>
+  <td class="num">2m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">17:56</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388117133" target="_blank" rel="noopener">Demian Conrad</a></td>
+  <td class="num">+1</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">17:53</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388116593" target="_blank" rel="noopener">Kung Fu Panda</a></td>
+  <td class="num">+29</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="bad">&#10007; missed</span></td>
+</tr>
+<tr class="">
+  <td class="t">17:50</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388116191" target="_blank" rel="noopener">Andrea Campbell</a></td>
+  <td class="num">+7</td>
   <td class="num">3m</td>
   <td><b class="bad">suspicious</b></td>
   <td><span class="good">&#10003; caught</span></td>
 </tr>
 <tr class="">
-  <td class="t">14:01</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388076550" target="_blank" rel="noopener">Arci Muñoz</a></td>
-  <td class="num">-179</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="good">&#10003; caught</span></td>
-</tr>
-<tr class="">
-  <td class="t">13:58</td>
+  <td class="t">17:47</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388075785" target="_blank" rel="noopener">Anthony Salisbury</a></td>
-  <td class="num">+23</td>
-  <td class="num">3m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388115514" target="_blank" rel="noopener">Oba Femi</a></td>
+  <td class="num">+22</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
+  <td><span class="bad">&#10007; missed</span></td>
 </tr></tbody></table></div>
 
-<h2 class="sec">What this does not show</h2>
-<ol class="note-p" style="font-size:14px;padding-left:22px">
+<h2>What this does not show</h2>
+<ol class="notes">
   <li><b>Reverted is not vandalism.</b> Good-faith mistakes and content disputes get reverted
       too. We predict &ldquo;will this be reverted&rdquo; and claim nothing more. The oracle is noisy.</li>
   <li><b>A filtered slice.</b> Anonymous, non-bot, article-space edits with no edit summary.
@@ -656,9 +734,9 @@ window had already closed.</p>
 
 <div class="foot">
   Generated by <code>src/publish.mjs</code> from
-  <a href="https://github.com/maneesh-30/revertlab/blob/main/data/edits.jsonl">data/edits.jsonl</a>, using the same
-  arithmetic as the Markdown report &mdash; one module, so the two cannot disagree.
-  No client-side JavaScript; nothing on this page is computed in your browser.<br><br>
+  <a href="https://github.com/maneesh-30/revertlab/blob/main/data/edits.jsonl">data/edits.jsonl</a>, using the same arithmetic
+  as the Markdown report &mdash; one module, so the two cannot disagree. No client-side
+  JavaScript, no webfont, no network: nothing on this page is computed in your browser.<br><br>
   <a href="https://github.com/maneesh-30/revertlab">Source</a> &middot;
   <a href="https://github.com/maneesh-30/revertlab/blob/main/PREREGISTRATION.md">Pre-registration</a> &middot;
   <a href="https://github.com/maneesh-30/revertlab/blob/main/CALIBRATION.md">Calibration</a> &middot;
