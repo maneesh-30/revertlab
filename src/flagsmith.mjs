@@ -75,12 +75,18 @@ export async function assign(revid) {
     return { arm: null, inExperiment: false, variant: null, value: null,
       why: `getExperimentFlag('${FLAG}') returned null` };
   }
-  // Flagsmith's dashboard labels the treatment arm "Variant_1" while its
-  // VALUE is "model". Whether the SDK's `variant` field carries the label or
-  // the value is not documented, and getting it wrong is catastrophic in a
-  // way that leaves no trace: an unrecognised label would fall through to the
-  // control branch, both arms would run the rules strategy, and the result
-  // would be an accidental A/A test with no error and no tokens spent.
+  // MEASURED on the live experiment, 2026-11-26. Neither arm returns its
+  // value in `variant`:
+  //
+  //     treatment   variant "Variant_1"   value "model"
+  //     control     variant "control"     value "rules"
+  //
+  // So `flag.variant ?? flag.value` -- the obvious form, and the one the
+  // Winnow project's code suggested -- yields "Variant_1" and "control",
+  // neither of which matches an arm name. Both would fall through to the
+  // control branch, every edit would run the rules strategy, and the run
+  // would be an accidental A/A test: no error, no tokens spent, no symptom,
+  // and three days of data measuring nothing.
   //
   // So: recognise either spelling, and refuse to guess at anything else.
   const label = flag.variant ?? (typeof flag.value === "string" ? flag.value : null);
