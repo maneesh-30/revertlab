@@ -15,7 +15,7 @@
 //   node src/collect.mjs            run it
 //   node src/collect.mjs --dry-run  exercise everything EXCEPT assignment
 import {
-  TICK_MS, POLL_MS, DIFF_CHARS, STOP_AT, FLAG,
+  TICK_MS, POLL_MS, DIFF_CHARS, STOP_AT, FLAG, REVERT_WINDOW_MS,
   ARM_CONTROL, ARM_TREATMENT, MODEL, assertSecrets,
 } from "./config.mjs";
 import { recentQualifyingEdits, fetchChange } from "./wikipedia.mjs";
@@ -45,8 +45,10 @@ let failures = 0;
 async function poll() {
   try {
     const edits = await recentQualifyingEdits();
-    // oldest first, so the tick takes the first qualifying edit observed
-    // since the last one, as pre-registered
+    // Oldest first, so the next tick takes the first qualifying edit observed
+    // since the previous one, as pre-registered. The queue holds only what
+    // has been observed since the last tick -- the tick empties it. See the
+    // comment on gate 3.
     for (const e of edits.reverse()) {
       if (seen.has(e.revid)) continue;
       seen.add(e.revid);
@@ -83,8 +85,36 @@ async function tick() {
   }
 
   // gate 3: is there anything to admit?
+  //
+  // THE QUEUE IS EMPTIED, NOT CONSUMED, AND THAT IS THE POINT.
+  //
+  // PREREGISTRATION.md: "The first qualifying edit observed after each
+  // three-minute tick is admitted; every other edit in that window is
+  // discarded without being assigned."
+  //
+  // The first version of this kept them instead. Qualifying edits arrive at
+  // ~0.88/min and intake takes one per 3 min, so the backlog grew by about
+  // half an edit a minute and the edit at the front aged accordingly: 18
+  // minutes old after the first hour, 105 minutes old after the second. Past
+  // the 60-minute revert window an arm is no longer predicting whether an
+  // edit will be reverted -- it is judging one that has already settled.
+  // Nothing leaked (the diff is immutable and never shows the revert) and
+  // neither arm was favoured, but the question being asked quietly stopped
+  // being the pre-registered one. Deviation note in PREREGISTRATION.md.
   const edit = queue.shift();
+  const discarded = queue.length;
+  queue.length = 0;
   if (!edit) { log("queue empty - nothing qualifying yet"); return; }
+
+  // Belt and braces. With the queue emptied every tick this cannot fire in
+  // normal operation. If it ever does, intake has stalled, and skipping is
+  // strictly better than recording an exposure for a settled edit.
+  const ageMs = Date.now() - Date.parse(edit.timestamp);
+  if (ageMs >= REVERT_WINDOW_MS) {
+    log(`rev ${edit.revid}: ${Math.round(ageMs / 60000)} min old, already past its ` +
+        `revert window - not admitted`);
+    return;
+  }
 
   // evidence, before assignment: if we cannot read the diff we must not
   // record an exposure for an edit we then cannot judge
@@ -181,6 +211,8 @@ async function tick() {
     `[${arm.padEnd(5)}] ${mark} ` +
     `${String(row.delta > 0 ? "+" + row.delta : row.delta).padStart(7)}b ` +
     `${String(row.tokens ?? 0).padStart(4)}tok ` +
+    // age is the number that went wrong once; it is on every line now
+    `age ${String(Math.round(ageMs / 60000)).padStart(2)}m drop ${String(discarded).padStart(2)} ` +
     `budget ${b.pctUsed}%  ${edit.title.slice(0, 34)}`,
   );
 

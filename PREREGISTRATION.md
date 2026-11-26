@@ -308,3 +308,77 @@ identity always lands in the same variation."** This is the platform confirming 
 reproducibility claim made above: assignment is a pure function of the revision ID, so
 any reader holding the edit log can re-derive which arm each edit should have received
 and verify that assignments were not made by hand.
+
+### 2026-11-26, 16:06 IST — deviation found in running code, 46 edits already collected
+
+This is the first amendment written after data existed, and it does not change the
+design. It records a **defect in the implementation that contradicted the body of this
+document**, how long it ran, what it affected, and what was done about it. The
+correction brings the code back to what was pre-registered; it does not move the
+goalposts.
+
+**What this document says** (Assignment and pacing, above):
+
+> Intake: one edit every 3 minutes. The first qualifying edit observed after each
+> three-minute tick is admitted; **every other edit in that window is discarded without
+> being assigned.**
+
+**What the code did.** The poller appended every unseen qualifying edit to a queue and
+the tick removed the oldest. Nothing was ever discarded. Qualifying edits arrive at
+roughly 0.88/min against an intake of one per 3 minutes, so the backlog grew by about
+half an edit per minute, and the age of the edit at the front of the queue grew with
+it.
+
+**Measured effect**, over the whole run to this point (46 edits, 13:51–16:04 IST):
+
+| | |
+|---|---|
+| age of the edit when assigned, min / mean / max | 15.7 / 52.7 / **104.7 min** |
+| assigned **after** their 60-minute revert window had already closed | **19 of 46 (41%)** |
+| arm split of those 19 stale edits | 9 model / 10 rules |
+
+**Why it matters.** Past 60 minutes the revert window has closed before the edit is
+even assigned. The arm is then no longer predicting whether an edit *will* be
+reverted; it is judging one that has already settled. That is a different question
+from the one registered above, and it was being asked of 41% of the sample.
+
+**What it does not affect.** Two things were checked rather than assumed:
+
+1. **No information leaked to either arm.** The evidence shown to an arm comes from
+   `action=compare` between the revision and its parent, which is immutable and
+   contains no trace of any later revert. A stale edit looks exactly like a fresh one.
+   The model was not told the answer.
+2. **Neither arm was favoured.** Assignment is Flagsmith's, keyed on the revision ID,
+   and is independent of how long an edit sat in the queue. The 19 stale edits split
+   9/10 across the arms. The comparison between arms is unaffected.
+
+So the data collected so far is real and internally valid. What it is *evidence for*
+is narrower than intended.
+
+**The correction.** The tick now empties the queue after taking from it, as this
+document always said it should, and refuses outright to admit an edit already older
+than the revert window. Age is logged on every line and shown on the monitor, so the
+failure cannot recur silently. One residual case is accepted and disclosed: the first
+tick after any restart draws from the startup backfill and may admit an edit up to
+about 17 minutes old, well inside the window.
+
+**How this is reported.** No row is deleted and no exposure is withdrawn — a
+pre-registration that lets us drop inconvenient data is worth nothing. Every row
+carries both `editedAt` and `assignedAt`, so any reader can split the log by intake
+age without trusting us to do it. **Results will be reported both ways: over all
+edits, and over the edits whose window was still open when they were assigned.** If
+the two disagree, both get published and the disagreement is the finding.
+
+For the record, the provisional position at the time of this amendment — well below
+the 50-exposure reporting floor, so decisive of nothing:
+
+| | exposures | precision | recall |
+|---|---|---|---|
+| **all 46 edits** — rules | 22 | 100% | 13% |
+| **all 46 edits** — model | 24 | 17% | 50% |
+| **window still open** — rules | 12 | 100% | 25% |
+| **window still open** — model | 15 | 11% | 33% |
+
+The direction is the same in both: the rules arm flags rarely and is right when it
+does; the model arm flags often and is usually wrong. Nothing is concluded here. The
+decision rule and the stop time stated above are unchanged.
