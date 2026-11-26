@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node src/collect.mjs",
     "dry": "node src/collect.mjs --dry-run",
+    "monitor": "node src/monitor.mjs",
     "reconcile": "node src/reconcile.mjs",
     "check:flagsmith": "node calibration/flagsmith-check.mjs",
     "calibrate:supply": "node calibration/supply.mjs",

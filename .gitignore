@@ -16,3 +16,6 @@ data/raw/
 # operational state, not evidence
 data/budget.json
 data/*.log
+
+# the reconciler writes here before replacing the log
+data/edits.jsonl.tmp

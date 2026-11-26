@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>revertlab</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #131822; --panel2: #0f141c; --line: #232c3b;
+    --fg: #e6edf3; --dim: #8b98a9; --faint: #5b6675;
+    --good: #3fb950; --bad: #f85149; --warn: #d29922;
+    --rules: #58a6ff; --model: #a371f7;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 20px 16px 64px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* ---- header ---- */
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline; margin-bottom: 6px; }
+  h1 { font: 600 24px/1.2 var(--mono); margin: 0; letter-spacing: -0.3px; }
+  h1 span { color: var(--faint); font-weight: 400; }
+  .hypothesis { color: var(--dim); font-size: 14px; max-width: 62ch; margin: 0 0 22px; }
+  .pulse {
+    display: inline-flex; align-items: center; gap: 7px; font: 500 13px/1 var(--mono);
+    padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .pulse.live .dot { background: var(--good); animation: breathe 2s ease-in-out infinite; }
+  .pulse.slow .dot { background: var(--warn); }
+  .pulse.stalled .dot { background: var(--bad); }
+  .pulse.live { color: var(--good); } .pulse.slow { color: var(--warn); } .pulse.stalled { color: var(--bad); }
+  @keyframes breathe { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+
+  /* ---- panels ---- */
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+  .arm { padding: 18px 20px; position: relative; overflow: hidden; }
+  .arm::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); }
+  .arm h2 { margin: 0 0 2px; font: 600 17px/1 var(--mono); color: var(--c); }
+  .arm .sub { color: var(--faint); font: 12px/1.4 var(--mono); margin-bottom: 16px; }
+  .big { display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 16px; }
+  .big div { min-width: 92px; }
+  .big b { display: block; font: 600 30px/1.1 var(--mono); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .big small { color: var(--dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; }
+  .rows { font: 13px/1.9 var(--mono); border-top: 1px solid var(--line); padding-top: 10px; }
+  .rows div { display: flex; justify-content: space-between; gap: 12px; }
+  .rows span:first-child { color: var(--dim); }
+  .rows span:last-child { font-variant-numeric: tabular-nums; }
+
+  .bar { height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; margin: 14px 0 6px; border: 1px solid var(--line); }
+  .bar i { display: block; height: 100%; background: var(--c); transition: width .5s ease; }
+  .barlabel { font: 12px/1 var(--mono); color: var(--dim); display: flex; justify-content: space-between; }
+
+  /* ---- strip ---- */
+  .strip { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 14px; }
+  .strip > div { flex: 1 1 160px; padding: 14px 18px; border-right: 1px solid var(--line); }
+  .strip > div:last-child { border-right: 0; }
+  .strip b { display: block; font: 600 21px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+  .strip small { color: var(--dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; }
+  .strip em { font-style: normal; color: var(--faint); font: 12px/1.4 var(--mono); }
+
+  .note { padding: 12px 18px; font: 13px/1.6 var(--mono); color: var(--warn); border-top: 1px solid var(--line); }
+
+  /* ---- feed ---- */
+  h3 { font: 600 13px/1 var(--mono); text-transform: uppercase; letter-spacing: .09em; color: var(--dim); margin: 26px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font: 13px/1.5 var(--mono); }
+  thead th {
+    text-align: left; padding: 9px 10px; color: var(--faint); font-weight: 500; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .07em; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; background: var(--panel);
+  }
+  tbody td { padding: 8px 10px; border-bottom: 1px solid var(--panel2); white-space: nowrap; }
+  tbody tr:hover { background: var(--panel2); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.title { white-space: normal; max-width: 300px; color: var(--dim); }
+  td.title a { color: var(--dim); text-decoration: none; border-bottom: 1px dotted var(--faint); }
+  td.title a:hover { color: var(--fg); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 600; }
+  .tag.rules { color: var(--rules); background: #58a6ff1f; }
+  .tag.model { color: var(--model); background: #a371f71f; }
+  .v-sus { color: var(--warn); font-weight: 600; }
+  .v-fine { color: var(--faint); }
+  .o-caught { color: var(--good); font-weight: 600; }
+  .o-missed { color: var(--bad); font-weight: 600; }
+  .o-false { color: var(--warn); }
+  .o-quiet { color: var(--faint); }
+  .o-pending { color: var(--dim); }
+  .o-unknown { color: var(--faint); font-style: italic; }
+  @keyframes flash { from { background: #3fb95026; } to { background: transparent; } }
+  tr.changed { animation: flash 2.4s ease-out; }
+  @keyframes flashnew { from { background: #58a6ff2e; } to { background: transparent; } }
+  tr.fresh { animation: flashnew 2.4s ease-out; }
+
+  footer { margin-top: 30px; color: var(--faint); font: 12px/1.9 var(--mono); }
+  footer code { color: var(--dim); }
+  footer .cols { display: grid; gap: 4px 28px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>revertlab<span>/monitor</span></h1>
+    <span class="pulse" id="pulse"><span class="dot"></span><span id="pulsetext">connecting</span></span>
+  </header>
+  <p class="hypothesis">
+    Does a language model spot a Wikipedia edit that is about to be reverted better than
+    three lines of byte-count rules? Every row below is a real anonymous edit to a real
+    article, assigned to an arm by Flagsmith, judged immediately, and graded 60 minutes
+    later against what Wikipedia actually did.
+  </p>
+
+  <div class="grid" id="arms"></div>
+
+  <div class="panel strip" id="strip"></div>
+  <div class="panel" id="notepanel" hidden><div class="note" id="note"></div></div>
+
+  <h3>Live feed <span style="color:var(--faint);text-transform:none;letter-spacing:0">— newest first, click a revision to verify it on Wikipedia</span></h3>
+  <div class="panel" style="overflow:auto">
+    <table>
+      <thead><tr>
+        <th>assigned</th><th>arm</th><th>said</th><th>outcome</th>
+        <th class="num">bytes</th><th class="num" title="how old the edit already was when we assigned it">age</th>
+        <th class="num">tok</th><th>article</th><th>flagsmith</th>
+      </tr></thead>
+      <tbody id="feed"><tr><td colspan="9" style="color:var(--faint);padding:18px 10px">loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const pct = (x, d = 0) => x == null ? "—" : (x * 100).toFixed(d) + "%";
+const n = (x) => x == null ? "—" : x.toLocaleString();
+const hhmmss = (iso) => iso ? iso.slice(11, 19) : "—";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function human(ms) {
+  if (ms == null) return "—";
+  const m = Math.round(ms / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  return (m / 60).toFixed(1) + " h ago";
+}
+
+/** Remembered between polls so a row that CHANGES can be made obvious. */
+let prev = new Map();
+let first = true;
+
+function armCard(name, a, cfg, colorVar) {
+  const floor = cfg.floor;
+  const have = a ? a.exposures : 0;
+  const which = name === cfg.control ? "Control" : "Variant_1";
+  return `
+    <div class="panel arm" style="--c:var(--${colorVar})">
+      <h2>${esc(name)}</h2>
+      <div class="sub">
+        ${name === cfg.treatment ? esc(cfg.model) : "delta &lt;= -500 bytes, or |delta| &gt;= 1000"}
+        &nbsp;·&nbsp; flagsmith: ${which}
+      </div>
+      <div class="big">
+        <div><b>${pct(a && a.precision)}</b><small>precision</small></div>
+        <div><b>${pct(a && a.recall)}</b><small>recall</small></div>
+        <div><b>${pct(a && a.flagRate)}</b><small>flag rate</small></div>
+      </div>
+      <div class="rows">
+        <div><span>exposures</span><span>${n(have)}</span></div>
+        <div><span>flagged</span><span>${n(a && a.flagged)}</span></div>
+        <div><span>caught a revert &nbsp;<em style="color:var(--good);font-style:normal">primary</em></span><span>${n(a && a.caught_revert)}</span></div>
+        <div><span>false alarms &nbsp;<em style="color:var(--warn);font-style:normal">guardrail</em></span><span>${n(a && a.false_alarm)}</span></div>
+        <div><span>reverts it missed</span><span>${n(a && a.missedReverts)}</span></div>
+        <div><span>correctly quiet</span><span>${n(a && a.correctlyQuiet)}</span></div>
+        <div><span>errors</span><span class="${a && a.errors ? "err" : ""}">${n(a && a.errors)}</span></div>
+      </div>
+      <div class="bar"><i style="width:${Math.min(100, have / floor * 100)}%"></i></div>
+      <div class="barlabel"><span>${have} of ${floor} exposures</span><span>${have >= floor ? "floor cleared" : "reporting floor"}</span></div>
+    </div>`;
+}
+
+function render(s) {
+  const cfg = s.config;
+
+  // --- liveness
+  const p = document.getElementById("pulse");
+  p.className = "pulse " + s.liveness.state;
+  document.getElementById("pulsetext").textContent = {
+    live: "collecting · last edit " + human(s.liveness.sinceMs),
+    slow: "quiet for " + human(s.liveness.sinceMs),
+    stalled: "STALLED · nothing for " + human(s.liveness.sinceMs),
+    waiting: "no edits yet",
+  }[s.liveness.state];
+
+  // --- arms
+  document.getElementById("arms").innerHTML =
+    armCard(cfg.control, s.arms[cfg.control], cfg, "rules") +
+    armCard(cfg.treatment, s.arms[cfg.treatment], cfg, "model");
+
+  // --- strip
+  const hrs = (Date.parse(cfg.stopAt) - Date.now()) / 3600e3;
+  document.getElementById("strip").innerHTML = `
+    <div><b>${n(s.total)}</b><small>edits collected</small></div>
+    <div><b>${pct(s.baseRate.rate, 1)}</b><small>base revert rate</small>
+      <em>${s.baseRate.reverted} of ${s.baseRate.resolved} graded</em></div>
+    <div><b>${n(s.pending)}</b><small>awaiting grading</small>
+      <em>${cfg.windowMinutes} min after each edit</em></div>
+    <div><b>${pct(s.budget.pctUsed / 100, 1)}</b><small>token budget</small>
+      <em>${n(s.budget.used)} / ${n(s.budget.ceiling)}</em></div>
+    <div><b>${hrs > 0 ? hrs.toFixed(1) + " h" : "over"}</b><small>until stop</small>
+      <em>${esc(cfg.stopAt.slice(0, 16).replace("T", " "))}Z</em></div>`;
+
+  // --- the honest caveat, shown until both arms clear the floor
+  const under = [cfg.control, cfg.treatment]
+    .filter((k) => !s.arms[k] || s.arms[k].exposures < cfg.floor);
+  const np = document.getElementById("notepanel");
+  if (under.length) {
+    np.hidden = false;
+    document.getElementById("note").textContent =
+      "Too early to read. " + under.join(" and ") +
+      " below the pre-registered reporting floor of " + cfg.floor +
+      " exposures per arm. No conclusion is drawn before the stop time.";
+  } else np.hidden = true;
+
+  // --- feed
+  const body = s.feed.map((r) => {
+    const key = r.revid;
+    const sig = (r.outcome ?? "") + "|" + (r.verdict ?? "") + "|" + (r.error ?? "");
+    const was = prev.get(key);
+    const cls = first ? "" : was === undefined ? "fresh" : was !== sig ? "changed" : "";
+    prev.set(key, sig);
+
+    let said = r.error
+      ? `<span class="err">failed</span>`
+      : r.verdict === "SUSPICIOUS" ? `<span class="v-sus">SUSPICIOUS</span>`
+      : `<span class="v-fine">fine</span>`;
+
+    let out;
+    if (r.error) out = `<span class="o-unknown">not counted</span>`;
+    else if (r.outcome === null) {
+      const left = Math.round((Date.parse(r.resolvesAt) - Date.now()) / 60000);
+      out = left > 0
+        ? `<span class="o-pending">grading in ${left} min</span>`
+        : `<span class="o-pending">grading next pass</span>`;
+    } else if (r.outcome === "unknown") out = `<span class="o-unknown">unreadable</span>`;
+    else if (r.outcome === "reverted") {
+      const by = r.revertedBy ? ` by ${r.revertedBy}` : "";
+      const mins = r.revertMinutes != null ? ` after ${r.revertMinutes}m` : "";
+      out = r.verdict === "SUSPICIOUS"
+        ? `<span class="o-caught">✓ caught</span><span class="o-quiet">${esc(by + mins)}</span>`
+        : `<span class="o-missed">✗ missed</span><span class="o-quiet">${esc(by + mins)}</span>`;
+    } else {
+      out = r.verdict === "SUSPICIOUS"
+        ? `<span class="o-false">✗ false alarm</span>`
+        : `<span class="o-quiet">· quiet</span>`;
+    }
+
+    // How stale the edit already was when we assigned it. Shown, not hidden:
+    // intake is capped at one edit per tick while qualifying edits arrive
+    // faster, so this number grows, and once it passes the revert window the
+    // arm is no longer predicting anything -- it is judging a settled edit.
+    const ageMin = Math.round((Date.parse(r.assignedAt) - Date.parse(r.editedAt)) / 60000);
+
+    return `<tr class="${cls}">
+      <td>${hhmmss(r.assignedAt)}</td>
+      <td><span class="tag ${r.arm === cfg.treatment ? "model" : "rules"}">${esc(r.arm)}</span></td>
+      <td>${said}</td>
+      <td>${out}</td>
+      <td class="num">${r.delta > 0 ? "+" + r.delta : r.delta}</td>
+      <td class="num" style="color:${ageMin >= cfg.windowMinutes ? "var(--warn)" : "var(--faint)"}"
+          title="${ageMin >= cfg.windowMinutes ? "already past its revert window when assigned" : ""}">${ageMin}m</td>
+      <td class="num" style="color:var(--faint)">${r.tokens || ""}</td>
+      <td class="title"><a href="https://en.wikipedia.org/w/index.php?diff=${r.revid}"
+         target="_blank" rel="noreferrer noopener">${esc(r.title)}</a></td>
+      <td style="color:var(--faint)">${esc(r.flagsmithVariant ?? "—")} → ${esc(r.flagsmithValue ?? "—")}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("feed").innerHTML = body ||
+    `<tr><td colspan="9" style="color:var(--faint);padding:18px 10px">no edits yet — the first lands within ${cfg.tickMinutes} minutes</td></tr>`;
+  first = false;
+
+  // --- footer: the pre-registered settings, so the page can be checked
+  //     against PREREGISTRATION.md without leaving it
+  document.getElementById("foot").innerHTML = `
+    <div class="cols">
+      <div>flag &nbsp;<code>${esc(cfg.flag)}</code></div>
+      <div>kill switch &nbsp;<code>${esc(cfg.killSwitch)}</code></div>
+      <div>primary metric &nbsp;<code>${esc(cfg.primary)}</code></div>
+      <div>guardrail &nbsp;<code>${esc(cfg.guardrail)}</code></div>
+      <div>intake &nbsp;<code>1 edit / ${cfg.tickMinutes} min</code></div>
+      <div>diff evidence cap &nbsp;<code>${cfg.diffChars} chars</code></div>
+      <div>revert window &nbsp;<code>${cfg.windowMinutes} min after the edit</code></div>
+      <div>model calls &nbsp;<code>${n(s.budget.calls)}</code>, budget halts <code>${n(s.budget.halts)}</code></div>
+    </div>
+    <div style="margin-top:10px">
+      Every number on this page is recomputed from <code>data/edits.jsonl</code> on each
+      refresh. Nothing is cached and nothing is written. Paste any revision id into
+      Wikipedia to check the row yourself.
+    </div>`;
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    render(await r.json());
+  } catch (e) {
+    const p = document.getElementById("pulse");
+    p.className = "pulse stalled";
+    document.getElementById("pulsetext").textContent = "monitor unreachable (" + e.message + ")";
+  }
+}
+poll();
+setInterval(poll, 4000);
+</script>
+</body>
+</html>
