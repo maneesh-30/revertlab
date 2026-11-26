@@ -4,7 +4,8 @@ Everything in [PREREGISTRATION.md](PREREGISTRATION.md) was a design decision bef
 it was a measured one. Before collecting a single exposure, each of those decisions
 was checked against real Wikipedia data to see whether it held up.
 
-**All four held. No amendment to the pre-registration was needed.**
+**All four held.** A fifth check then found a defect in how evidence reached the
+model arm, which was fixed and amended before collection began -- see section 6.
 
 Measured **2026-11-26, between 06:00 and 11:45 UTC**, on live English Wikipedia.
 Nothing here is simulated. Re-run any of it yourself:
@@ -13,7 +14,8 @@ Nothing here is simulated. Re-run any of it yourself:
 node calibration/supply.mjs    # how fast qualifying edits arrive
 node calibration/power.mjs     # revert rate, and whether conversions can accrue
 node calibration/window.mjs    # how long reverts take, and who performs them
-node calibration/probe.mjs     # one real edit end to end (needs GROQ_API_KEY)
+node calibration/probe.mjs    # one real edit end to end (needs GROQ_API_KEY)
+node calibration/smoke.mjs    # 25 edits through the model arm (needs GROQ_API_KEY)
 ```
 
 ---
@@ -158,9 +160,79 @@ edit proves nothing statistically, but it is evidence the comparison is live.
 
 ---
 
+## 6. Does the model arm actually work? (and the defect it exposed)
+
+`smoke.mjs`, 25 real edits aged 2-6 hours. This checks **mechanics, not accuracy**.
+It deliberately never compares the model's answers against `mw-reverted`, because
+that comparison is the pre-registered experiment; running it early would be peeking
+at the result with a prompt the pre-registration freezes.
+
+### First run — and the bug it found
+
+Mechanically everything passed: 25/25 calls succeeded, 25/25 answered in exactly one
+valid word, nothing hit the token cap, both answers appeared.
+
+But the model flagged **76%** of edits against a measured base revert rate of 29.7%,
+and the two arms agreed on only **28%** of cases. A flag rate 2.5x the base rate is
+what an arm looks like when it is guessing.
+
+It was. The diff text had been produced by stripping all HTML tags from MediaWiki's
+`compare` output. MediaWiki renders a diff as a two-column table with unchanged
+context repeated in both columns, so the strip produced duplicated unchanged prose
+with no marker of which side was which — then the 1,000-character cap cut it off
+before the change. On one measured −679 byte edit that removed a block of citations,
+the model received 1,000 characters of `{{Short description}}` and `{{Use dmy dates}}`
+boilerplate and **never saw the removal**.
+
+The arm was not miscalibrated. It was blindfolded.
+
+### The fix
+
+[`src/wikidiff.mjs`](src/wikidiff.mjs) extracts only changed lines, labelled `ADDED`
+and `REMOVED`. On a 15-edit sample it cut the payload by 78% — mean 1,820 to 402
+characters — while leaving 0 of 15 diffs without extractable evidence.
+
+### Second run, same test, fixed pipeline
+
+| | before | after |
+|---|---|---|
+| model flag rate | 76% | **44%** |
+| arms agreed | 28% | **60%** |
+| median evidence sent | ~1,000 chars of context | **214 chars of the change** |
+| diffs capped | 64% | 28% |
+| diffs with nothing extractable | — | **0/25** |
+| mean tokens per call | 480 | **422** |
+| format compliance | 25/25 | 25/25 |
+
+44% against a 29.7% base rate is a plausible detector. 40% disagreement between the
+arms means the experiment still has something to find — an experiment whose arms
+always agree cannot.
+
+### What was deliberately not done
+
+The prompt was never touched, and the fix was decided on the output *distribution*
+alone — a 76% flag rate is implausible on its face, without needing to know whether
+any individual answer was right. One structural fix was made and measurement stopped
+there. **44% is what the run proceeds with**, favourable or not.
+
+The 76% figure is kept here rather than quietly overwritten. The first attempt was
+broken, and how it was caught is more informative than pretending it was right.
+
+### Budget after the fix
+
+Mean 422 tokens per call, so 240 calls/day is ~101,000 tokens — inside both the
+150,000 self-imposed ceiling and the 200,000 hard limit. The largest single call
+observed was 905 tokens, and 240 of those would exceed the hard limit; the budget
+guard reads actual usage from each response rather than an estimate and halts at
+150,000, so that path cannot be reached. That is why the guard was specified as
+measured rather than estimated.
+
+Latency: median 831 ms, max 1,638 ms. Irrelevant at one call every six minutes.
+
 ## Caveat
 
 These figures come from a single weekday-morning window on 2026-11-26. Weekend
 traffic patterns, vandalism rates and editor activity may differ from what the run
 actually encounters. The measurements justify the design choices; they are not
 predictions of the result.
+

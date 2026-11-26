@@ -43,7 +43,7 @@ Flagsmith feature flag: `revert_strategy` (multivariate, two keyed variations).
 | Variation key | What it does |
 |---|---|
 | `rules` | No model call. Flags an edit as suspicious if the net byte change is **<= -500** (large removal) **or** the absolute byte change is **>= 1000** (large unexplained change). Otherwise: fine. |
-| `model` | Sends the edit's title, byte change, and diff text (truncated to 1,000 characters) to `openai/gpt-oss-120b` via Groq with a fixed prompt, which answers `SUSPICIOUS` or `FINE`. The prompt is frozen in `src/strategies/model.js` and will not be edited during the run. |
+| `model` | Sends the edit's title, byte change, and the extracted change (added and removed lines, labelled -- see `src/wikidiff.mjs`, capped at 1,200 characters) to `openai/gpt-oss-120b` via Groq with a fixed prompt, which answers `SUSPICIOUS` or `FINE`. The prompt is frozen in `src/strategies/model.js` and will not be edited during the run. |
 
 Both arms emit the same binary label, so they are directly comparable.
 
@@ -210,3 +210,56 @@ applied to the body above rather than struck through here:
 The binding limit is tokens per day, not requests per day. That distinction only
 became visible after reading the account's actual limits, and it is the reason this
 amendment exists.
+
+### 2026-11-26, 12:40 IST — no data collected yet
+
+A 25-edit smoke test of the `model` arm, run before collection to check that the
+arm worked mechanically, exposed a defect in how evidence reached the model.
+
+**What was wrong.** The diff text was produced by stripping all HTML tags from
+MediaWiki's `compare` output. MediaWiki renders a diff as a two-column table with
+unchanged context repeated in both columns, so stripping tags yielded mostly
+duplicated unchanged prose with no marker of which side was which. Mean payload was
+~1,800 characters of that, and on larger edits up to 7,500. Truncated to the
+pre-registered 1,000-character cap, the model frequently **never saw the change at
+all** — on one measured −679 byte edit it received only template boilerplate.
+
+**How it showed up.** The smoke test reported the model flagging **76%** of edits
+against a measured base revert rate of 29.7%, and the two arms agreeing on only 28%
+of cases. A flag rate 2.5x the base rate is the signature of an arm guessing.
+
+**The fix.** `src/wikidiff.mjs` now extracts only the lines that changed, labelled
+`ADDED` and `REMOVED`, instead of stripping tags. On the same sample this cut the
+payload by 78% (mean 1,820 to 402 characters) while leaving 0 of 25 diffs without
+extractable evidence. Re-running the smoke test on the fixed pipeline:
+
+| | before | after |
+|---|---|---|
+| model flag rate | 76% | 44% |
+| arms agreed | 28% | 60% |
+| median evidence sent | ~1,000 chars (mostly context) | 214 chars (the change) |
+| capped by the cap | 64% | 28% |
+| mean tokens per call | 480 | 422 |
+
+Two things changed in the body above as a result:
+
+1. The `model` arm is described as receiving **the extracted change** rather than
+   stripped diff text.
+2. The diff cap moved from **1,000 to 1,200 characters**. Payloads shrank so much
+   that a slightly larger cap costs less than the old one did.
+
+**The prompt itself was not touched**, and is not being tuned. This was a fix to the
+evidence pipeline, decided on the output distribution alone: at no point was the
+model's output compared against `mw-reverted`, because that comparison is the
+experiment. One structural fix was made and measurement stopped there. The 44% flag
+rate is what the run proceeds with, whether or not it turns out to be favourable.
+
+The 76% figure is recorded here rather than quietly replaced, because a reader
+deserves to know the first attempt was broken and how it was caught.
+
+**Budget.** At a measured mean of 422 tokens, 240 calls per day is ~101,000 tokens,
+inside both the 150,000 self-imposed ceiling and the 200,000 hard limit. The largest
+single call observed was 905 tokens; 240 such calls would exceed the hard limit, but
+the budget guard reads actual usage from each response rather than an estimate and
+halts at 150,000, so that path is unreachable. This is the reason the guard was
+specified as measured rather than estimated.
