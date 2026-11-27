@@ -19,8 +19,20 @@
 // Read-only. Creates no identity: this calls /flags/ (environment-wide) and
 // never /identities/, because an identity-scoped read mints the identity and
 // would inject a non-participant into a running experiment.
-import { writeFileSync } from "node:fs";
+import { writeFileSync, readFileSync } from "node:fs";
 import { FLAGSMITH_SERVER_KEY, FLAG, KILL_SWITCH } from "../src/config.mjs";
+
+/** The environment the collector runs against, and the experiment on it. */
+const ADMIN_ENV = "Dqurd3QDhhoTLWm5Z4YkaP";
+const EXPERIMENT_ID = 568;
+const FEATURE_ID = 305092;
+
+const ENV_FILE = Object.fromEntries(
+  readFileSync(new URL("../.env", import.meta.url), "utf8")
+    .split(/\r?\n/)
+    .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
+    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }),
+);
 
 const EDGE = "https://edge.api.flagsmith.com/api/v1";
 const OUT = new URL("../data/flagsmith-evidence.json", import.meta.url);
@@ -85,30 +97,98 @@ const captured = {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Experiment results. Needs a personal API token, which is NOT the
+// 2. Experiment results. Needs an ORGANISATION API token, which is NOT the
 //    environment key. Absent is fine and is reported as absent.
+//
+//    The token is created at Flagsmith > your organisation name in the top
+//    bar > API Access > Create API Key. It is sent as "Api-Key <token>".
+//    (An earlier version of this file said "your account > Keys". Wrong menu.)
+//
+//    IMPORTANT, and the reason an earlier reading of this data was wrong:
+//    /exposures/ returns null until a snapshot has been requested through
+//    /exposures/refresh/. A null here means "nobody asked for a snapshot
+//    yet", NOT "no data exists". Mistaking one for the other produced
+//    amendment 07, which amendment 08 corrects.
 // ---------------------------------------------------------------------------
-const token = process.env.FLAGSMITH_API_TOKEN;
+const token = process.env.FLAGSMITH_API_TOKEN ?? ENV_FILE.FLAGSMITH_API_TOKEN;
+const SNAPSHOT = new URL("../data/flagsmith-snapshot.json", import.meta.url);
+
 if (!token) {
   captured.sources.experimentResults = {
     captured: false,
     why:
-      "FLAGSMITH_API_TOKEN not set. The experiment results endpoint requires a " +
-      "personal API token, which is a different credential from the " +
+      "FLAGSMITH_API_TOKEN not set. The experiment results endpoint requires " +
+      "an organisation API token, a different credential from the " +
       "server-side environment key used above. Not captured.",
   };
   console.log(
     "\nexperiment results: NOT captured -- needs FLAGSMITH_API_TOKEN\n" +
-    "  (Flagsmith > your account > Keys > create a personal API token.)\n" +
-    "  Until then the results table has to come from a dashboard screenshot."
+    "  (Flagsmith > organisation name, top bar > API Access > Create API Key.)"
   );
 } else {
-  console.log("\nexperiment results: FLAGSMITH_API_TOKEN present.");
-  console.log("  Endpoint not yet wired -- see the note in this file.");
-  captured.sources.experimentResults = {
-    captured: false,
-    why: "token present but endpoint not yet wired",
+  const H = { Authorization: `Api-Key ${token}`, "Content-Type": "application/json", Accept: "application/json" };
+  const B = "https://api.flagsmith.com";
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const refresh = await fetch(`${B}/api/v1/environments/${ADMIN_ENV}/experiments/${EXPERIMENT_ID}/exposures/refresh/`,
+    { method: "POST", headers: H, body: "{}", signal: AbortSignal.timeout(30_000) });
+  console.log(`\nexperiment results: refresh requested -> HTTP ${refresh.status}`);
+  await sleep(12_000);
+
+  const get = async (u) => {
+    const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(25_000) });
+    return { status: r.status, body: await r.json().catch(() => null) };
   };
+  const exposures = await get(`${B}/api/v1/environments/${ADMIN_ENV}/experiments/${EXPERIMENT_ID}/exposures/`);
+  const results   = await get(`${B}/api/v1/environments/${ADMIN_ENV}/experiments/results/?feature=${FEATURE_ID}`);
+  const meta      = await get(`${B}/api/v1/environments/${ADMIN_ENV}/experiments/${EXPERIMENT_ID}/`);
+
+  const points = exposures.body?.exposures?.payload?.timeseries?.points ?? [];
+  const arms = {};
+  for (const pt of points) {
+    for (const [k, n] of Object.entries(pt.new_identities ?? {})) arms[k] = (arms[k] ?? 0) + n;
+  }
+
+  captured.sources.experimentResults = {
+    captured: true,
+    credential: "organisation API token",
+    endpoints: {
+      exposures: `/environments/${ADMIN_ENV}/experiments/${EXPERIMENT_ID}/exposures/`,
+      results: `/environments/${ADMIN_ENV}/experiments/results/?feature=${FEATURE_ID}`,
+    },
+    status: { exposures: exposures.status, results: results.status, meta: meta.status },
+    exposuresByArm: arms,
+    body: { exposures: exposures.body, results: results.body },
+  };
+
+  // The compact form the published page reads. Kept as its own file so
+  // src/publish.mjs does not have to parse the raw API bodies above.
+  const snapshot = {
+    capturedAt: new Date().toISOString(),
+    asOf: exposures.body?.exposures?.as_of ?? null,
+    experiment: {
+      id: meta.body?.id, name: meta.body?.name,
+      status: meta.body?.status, startedAt: meta.body?.started_at,
+    },
+    // Which metrics are BOUND to the experiment. Only the primary is. The
+    // guardrail is not, so no Flagsmith output is evidence about the veto.
+    metricsBound: (meta.body?.metrics ?? []).map((m) => ({ name: m.metric_name, direction: m.expected_direction })),
+    exposuresByArm: arms,
+    buckets: points.length,
+    firstBucket: points[0]?.bucket ?? null,
+    lastBucket: points.at(-1)?.bucket ?? null,
+    statistics: results.body?.statistics ?? null,
+    variants: results.body?.variants ?? [],
+  };
+  writeFileSync(SNAPSHOT, JSON.stringify(snapshot, null, 2) + "\n");
+
+  console.log(`  experiment    ${snapshot.experiment.name} (${snapshot.experiment.status})`);
+  console.log(`  metrics bound ${snapshot.metricsBound.map((m) => `${m.name} ${m.direction}`).join(", ") || "(none)"}`);
+  console.log(`  as of         ${snapshot.asOf}`);
+  console.log(`  buckets       ${snapshot.buckets}  (${snapshot.firstBucket} .. ${snapshot.lastBucket})`);
+  console.log(`  exposures     ${JSON.stringify(snapshot.exposuresByArm)}`);
+  console.log(`  winner        ${snapshot.statistics?.winner ?? "none yet -- collecting data"}`);
+  console.log(`  -> data/flagsmith-snapshot.json`);
 }
 
 writeFileSync(OUT, JSON.stringify(captured, null, 2) + "\n");
