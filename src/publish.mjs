@@ -295,8 +295,12 @@ idea it is being tested.</p>
   look pleasing.` : "Collection closed at the pre-registered stop time."}
   ${belowFloor.length ? `<b>${belowFloor.join(" and ")}</b> ${belowFloor.length > 1 ? "are" : "is"} still
   below Flagsmith's ${FLOOR}-identity reporting floor.` : `Both arms are past Flagsmith's ${FLOOR}-identity reporting floor.`}
-  The winner is decided by <b>Flagsmith's Bayesian engine</b>, not by this page &mdash; nothing
-  here computes a win probability.
+  <b>Flagsmith's engine has no verdict for this run, and will not get one.</b> The experiment
+  object was created in the Development environment, which carries 0% variation allocation and
+  therefore never saw a single exposure; every exposure went to Production, which had no
+  experiment attached until 2026-11-27 18:08Z. The misconfiguration is recorded as amendment 07.
+  Every number on this page is counted from the log by <code>src/analysis.mjs</code> and can be
+  rederived by anyone who clones this repository.
 </div>
 
 <p class="lede">Of the <b>${totalReverts} edits reverted so far</b>, the model flagged
@@ -321,8 +325,9 @@ ${stack(T, `${esc(MODEL)} via Groq`)}
 
 <div class="fig">
   <div class="figtitle">Table 1 &mdash; the two scores that decide it</div>
-  <div class="figsub">Flagsmith's Bayesian engine calls the experiment at 95%. This table
-    describes the log; it does not decide anything.</div>
+  <div class="figsub">Counted from the log, not read off a dashboard. Flagsmith assigned every
+    edit to an arm and recorded every exposure, but its results engine never saw this run &mdash;
+    see amendment 07.</div>
   <div class="scroll"><table class="narrow">
     <thead><tr><th></th><th>${esc(ARM_CONTROL)}</th><th>${esc(ARM_TREATMENT)}</th><th class="why">What it means</th></tr></thead>
     <tbody>

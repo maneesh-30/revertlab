@@ -503,3 +503,80 @@ repository include them.
 
 **Nothing in the body above changes**, and the stop time remains 2026-11-28,
 18:00 IST.
+
+---
+
+### 2026-11-27, 23:45 IST — 445 edits collected
+
+The Flagsmith experiment was in the wrong environment for the whole run. Found by
+finally reading the Management API, which is what the API token was obtained for.
+
+#### What was wrong
+
+The project has two environments. The collector's server-side key belongs to
+**Production**. The experiment object — "Rules vs model for revert prediction",
+status `running` since 2026-11-26T08:10:12Z — was created in **Development**.
+
+| | Development | Production |
+|---|---|---|
+| experiment object | yes, running | **none** |
+| variation allocation | **0%** | 50% |
+| exposures received | **zero** | all 445 |
+
+Development allocates 0% to the variation, so it would have served 100% control and
+enrolled nobody. Production, where every exposure actually went, had no experiment
+attached to aggregate them. Flagsmith's results endpoint returns, for both:
+
+```json
+{"variants": [], "statistics": {"winner": null, "p_value": 1,
+ "recommendation": "No experiment data found"}}
+```
+
+The Development experiment also had only the **primary** metric attached. The
+guardrail, `false_alarm`, was never bound to it. So even in the right environment,
+Flagsmith would have scored only the metric the model wins and never the one that
+vetoes it.
+
+**Two sentences on the published page were therefore false** — "The winner is decided
+by Flagsmith's Bayesian engine" and "Flagsmith's Bayesian engine calls the experiment
+at 95%". Both are corrected in this commit. They were written as a description of the
+intended design and never checked against the service.
+
+#### What is unaffected
+
+Assignment itself. Every one of the 445 rows carries the variant and value Flagsmith
+returned, the split is 50.3/49.7 against a configured 50/50, and `inExperiment` gated
+every admission. Flagsmith did the randomisation; what it did not do is the analysis.
+Every figure published by this project is counted from `data/edits.jsonl` by
+`src/analysis.mjs` and is reproducible by anyone holding the log.
+
+#### What was changed, and the damage it did
+
+A Production experiment was created at 2026-11-27T18:08:20Z (id 1476) with **both**
+metrics bound — `caught_revert` (occurrence, up) and `false_alarm` (occurrence, down).
+
+Creating it **reset the variation allocation to 0%**, despite the create payload
+specifying 50%. For roughly 90 seconds Production would have served 100% control. The
+allocation was restored to 50% through the v2 environment-feature-version endpoint and
+verified. **No rows were lost**: the collector's SDK was still serving a cached
+environment document, and the rows admitted during the window
+(18:09:31Z onward) continued to assign to both arms. The trailing run after the
+incident was 1.
+
+This is disclosed rather than discovered later: a configuration write against a live
+experiment, made deliberately, that briefly broke the thing it was meant to measure.
+The baseline was recorded before the write, which is the only reason the restore was
+exact.
+
+#### What this means for the result
+
+Experiment 1476 starts from empty. Flagsmith does not appear to backfill events
+recorded before an experiment existed, so any verdict it produces covers only the
+tail of the run — roughly the final 18 hours of a 54-hour collection, measured
+differently from the whole. **It will not be used as the headline.** If it produces a
+figure it will be reported as a partial, late-started measurement, labelled as such,
+next to the full-run numbers counted from the log.
+
+**Nothing in the body above changes.** The hypothesis, both metrics, the decision rule,
+the reporting floor, the void condition and the stop time are untouched. The stop time
+remains 2026-11-28, 18:00 IST.
