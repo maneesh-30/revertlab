@@ -382,3 +382,57 @@ the 50-exposure reporting floor, so decisive of nothing:
 The direction is the same in both: the rules arm flags rarely and is right when it
 does; the model arm flags often and is usually wrong. Nothing is concluded here. The
 decision rule and the stop time stated above are unchanged.
+
+### 2026-11-27, 11:51 IST — 244 edits already collected
+
+**What happened.** The machine running the collector went to sleep and its Wi-Fi
+dropped. Collection stopped after the edit assigned at `2026-11-26T21:10:46Z` and
+resumed at `2026-11-27T05:59:02Z`: a single gap of **8 hours 48 minutes**. Two
+shorter stalls preceded it — 25 minutes from `16:31:06Z` and 26 minutes from
+`20:44:21Z` — as the connection began to fail. The process was not restarted by
+hand. It suspended with the machine and resumed with it.
+
+**What was not affected.** Nothing in the log was lost, truncated, or left
+half-graded. Of the 240 rows that existed when collection stopped, every one had a
+resolved outcome, and every conversion that was owed had been fired: 74 conversions
+against 74 flagged-and-resolved rows, with `missed`
+and `correctly quiet` firing nothing, as designed. That is not luck. Conversions are
+sent with an explicit identifier rather than relying on an in-process identity, so
+no grading depended on the collector being alive when the answer arrived. The outage
+cost sample size, not integrity.
+
+**What was affected, and it is not only volume.** Roughly 175 edits were not
+collected. More importantly the missing window is a contiguous block of the clock,
+02:40 to 11:29 IST, and the sample's coverage of the editing day is now visibly
+uneven:
+
+| IST hour of the edit | edits |
+|---|---|
+| 02:00–11:59 — 10 hours, 41.7% of the day | **9** |
+| 12:00–01:59 — 14 hours, 58.3% of the day | 235 |
+
+Hours 03:00 to 10:00 IST contain **zero** edits. Wikipedia's editing population and
+its revert rate both vary by time of day, so this is a hole in the *composition* of
+the sample, not only in its size. Any reader can reproduce this table from
+`editedAt` in the log.
+
+**It is not differential.** Assignment is per edit and independent of time, so the
+outage removed edits from both arms in the same proportion. The comparison between
+the arms is unaffected. What is reduced is power; what is skewed is how well the
+sample represents a whole day of Wikipedia.
+
+**Nothing in the body above changes.** The hypothesis, both metrics, the decision
+rule, the reporting floor and the void condition are untouched.
+
+**The stop time is not moved.** It remains 2026-11-28, 18:00 IST. Losing nine hours
+is an obvious argument for running nine hours longer, and that argument is exactly
+what a fixed stop time exists to refuse: a run extended after its data has been seen
+is no longer the run that was pre-registered. The lost edits stay lost.
+
+**The hole is repairable without changing anything.** Between this amendment and the
+stop time there are about 30 hours, which covers 02:40–11:29 IST once more, on
+28 November. If the collector runs uninterrupted the final sample will reach every
+hour of the day at least once, and the table above will be a description of a
+transient state rather than of the result. That depends on the machine not sleeping
+again. If it does, the under-coverage above is what gets reported, and this
+paragraph is the record of what was supposed to happen.

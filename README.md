@@ -209,9 +209,9 @@ collector. `npm run monitor` is the live view, in a second terminal.
 
 ## What went wrong, and how you can tell
 
-Three defects were found and fixed during the build. They are documented here rather
-than quietly patched, because a clean-looking repo is not evidence of a careful
-experiment — a legible one is.
+Three defects were found and fixed during the build, and one outage hit the run.
+They are documented here rather than quietly patched, because a clean-looking repo is
+not evidence of a careful experiment — a legible one is.
 
 **1. The model was blindfolded.** The diff text was built by stripping HTML from
 MediaWiki's `compare` output, which renders a two-column table with unchanged context
@@ -251,6 +251,22 @@ What was done about it:
   column on the monitor, so this class of failure cannot recur silently.
 
 Full detail: amendment 04 in [PREREGISTRATION.md](PREREGISTRATION.md).
+
+**4. The laptop went to sleep.** Not a defect — an outage, and the only one that was
+nobody's code's fault. Collection stopped for **8 hours 48 minutes** overnight on
+26–27 November when the machine slept and its Wi-Fi dropped. Nothing was lost or
+half-graded: of the 240 rows that existed at that moment, every one had a resolved
+outcome and all 74 owed conversions had fired. That is a consequence of the design
+rather than luck — conversions carry an explicit identifier, so no grading depended
+on the process being alive when the answer arrived.
+
+The cost was about 175 edits, and something less obvious: the gap is a contiguous
+block of the clock (02:40–11:29 IST), so the sample's coverage of the editing day went
+lopsided. Hours 03:00–10:00 IST held **zero** edits afterwards. It hit both arms in
+the same proportion, so it costs statistical power rather than validity — and you can
+redraw that table yourself from `editedAt`. **The stop time was not moved to
+compensate**, because a run extended after its data has been seen is not the run that
+was pre-registered. Full detail: amendment 05.
 
 ## Limitations
 
