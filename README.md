@@ -14,6 +14,49 @@ Nothing to install, nothing to run.
 
 ---
 
+## What we found
+
+> **Interim, at 456 edits.** Collection runs until 2026-11-28 18:00 IST. These numbers
+> are regenerated from the log at the stop; the shape of the result has been stable
+> since roughly edit 250.
+
+|  | byte-count rule | language model |
+|---|---|---|
+| Exposures | 219 | 237 |
+| Flagged as suspicious | 9 (4.1%) | 143 (60.3%) |
+| **Caught a revert** · *primary* | **1** | **38** |
+| **False alarm** · *guardrail* | **8** | **96** |
+| Missed a revert | 38 | 14 |
+| Correctly quiet | 165 | 76 |
+| Precision | 11.1% | 28.4% |
+| Recall | 2.6% | 73.1% |
+| Failed calls | 0 | 1 (0.4%) |
+
+**The model wins the primary metric decisively and fails the guardrail decisively.**
+
+It catches 38 reverts to the rule's 1 — a 38× difference on the metric the hypothesis
+was about. It also raises 96 false alarms to the rule's 8. The
+[decision rule](PREREGISTRATION.md), committed 12 h 59 m before the first edit was
+collected, says the guardrail vetoes: *a win on `caught_revert` does not justify
+shipping if `false_alarm` degrades.*
+
+So the answer is **do not ship the model**, and we did not get to choose that answer
+after seeing the data.
+
+**Why it fails.** The model calls **60.3% of all edits** suspicious, against a true
+revert rate of 20.9%. Catching three quarters of the reverts is not skill at that flag
+rate — it is most of what shouting at everyone would get you. The honest measure is
+precision against each arm's *own* chance baseline: the model scores 28.4% where
+guessing at its flag rate scores 23.2%. It is above chance, but not by much, and it
+buys that margin by flagging three edits in five.
+
+The byte-count rule fails differently and worse: 2.6% recall means it sleeps through
+97% of reverts, and its 11.1% precision is *below* its own 18.4% chance line. Neither
+strategy is deployable. That is a real finding, not a failed experiment — and the
+guardrail is the only reason the model does not look like a success.
+
+---
+
 ## The question this is actually about
 
 > We added an AI step to our pipeline. Is it earning its keep over the cheap heuristic
@@ -267,6 +310,77 @@ the same proportion, so it costs statistical power rather than validity — and 
 redraw that table yourself from `editedAt`. **The stop time was not moved to
 compensate**, because a run extended after its data has been seen is not the run that
 was pre-registered. Full detail: amendment 05.
+
+## Why this transfers
+
+Wikipedia is the test rig, not the subject. The subject is a question most teams
+running an AI step cannot answer: **is it earning its keep over the cheap thing it
+replaced?** Wikipedia was chosen because it is the rare case where the right answers
+are free, public, and arrive on a delay — not because anyone needs a better revert
+detector.
+
+### The result has a price, and the price is the point
+
+"The guardrail failed" is abstract. Here is the same finding in operational terms,
+using the edit supply this project measured itself (0.88 qualifying edits/minute,
+≈1,267/day — see [CALIBRATION.md](CALIBRATION.md)):
+
+| per day, at measured en.wikipedia volume | byte-count rule | language model |
+|---|---|---|
+| edits flagged | 52 | **765** |
+| real reverts caught | 6 | **217** |
+| false alarms raised | 46 | **548** |
+| tokens consumed | 0 | **≈610,000** |
+
+> **Deploying the model would catch ≈211 more reverts per day and raise ≈501 more
+> false alarms doing it — about 2.4 wasted investigations per additional catch.**
+
+At 30 seconds of a reviewer's attention per false alarm that is **≈4.2 hours per day,
+or ≈1,525 hours per year**, on a platform that runs on donated time.
+
+**This table is a projection, not a measurement.** The flag rates and precisions are
+observed; the daily volume is measured; the 30-second review cost is an assumption and
+is marked as one. Nothing in it was collected at that scale.
+
+### The shape of problem this fits
+
+Standard A/B tooling assumes the outcome you care about arrives when you measure it.
+Often it does not:
+
+| domain | the decision | the truth arrives |
+|---|---|---|
+| payments | flag a transaction | chargeback, ~60 days |
+| moderation | remove a post | appeal, ~a week |
+| support | route a ticket | resolution, days |
+| sales | score a lead | deal closes, a quarter |
+| clinical triage | escalate a patient | outcome, days |
+| **this project** | **flag an edit** | **revert, 60 minutes** |
+
+Sixty minutes was chosen because it is long enough to be genuinely delayed and short
+enough to iterate on in a weekend. Everything built around it assumes the delay is
+real: conversions are keyed by identifier rather than by the currently-identified
+user, so an answer arriving later still lands on the right subject. That is why an
+8 h 48 m outage mid-run cost sample size and nothing else — every row that existed was
+still graded correctly afterwards (amendment 05).
+
+### What you would swap to reuse it
+
+Four things change. Everything else is the method:
+
+| swap | here | yours |
+|---|---|---|
+| the oracle | Wikipedia's revert API | your chargeback feed, appeal queue, resolution log |
+| the two arms | byte-count rule vs LLM | your heuristic vs your model |
+| the window | 60 minutes | however late your truth arrives |
+| the population | anon, ns0, no summary | whatever slice you are deciding about |
+
+What ports unchanged is the part that makes the answer trustworthy: a hypothesis
+committed to git before any data exists, a primary metric paired with a guardrail that
+can veto it, conversions that survive arriving late and out of order, an oracle nobody
+on the team controls, and amendments that are appended rather than edited.
+
+Every number this project publishes is counted from `data/edits.jsonl` by
+`src/analysis.mjs`. Clone the repository and recount them.
 
 ## Limitations
 
