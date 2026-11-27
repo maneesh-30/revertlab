@@ -27,6 +27,21 @@ export const TICK_MS = 3 * 60 * 1000;
 /** How often to look for new qualifying edits to queue up. */
 export const POLL_MS = 45 * 1000;
 
+/**
+ * Hard ceiling on any single outbound HTTP request.
+ *
+ * Node's fetch has NO default timeout. When the laptop's Wi-Fi drops mid-flight
+ * the TCP connection is left half-open, and the await does not settle until
+ * Windows gives up on the socket -- observed at 14 to 23 minutes, which is 5 to
+ * 8 lost ticks every time. Thirty seconds is far longer than any of these calls
+ * needs (Groq's p99 is under 4s) and far shorter than TICK_MS, so a dropped
+ * connection now costs exactly one tick and the next one reconnects.
+ *
+ * Recorded as amendment 06. This changes no measurement, no assignment and no
+ * metric -- only how long the collector waits before giving up on a dead socket.
+ */
+export const NET_TIMEOUT_MS = 30_000;
+
 /** Self-imposed daily token ceiling. The hard free-tier limit is 200,000. */
 export const DAILY_TOKEN_CEILING = 150_000;
 /** Refuse to admit an edit unless this much budget remains for a worst-case call. */

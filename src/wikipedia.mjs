@@ -1,5 +1,5 @@
 // Read-only access to English Wikipedia. We never write, ever.
-import { WIKI_API, WIKI_USER_AGENT, RC_PARAMS } from "./config.mjs";
+import { WIKI_API, WIKI_USER_AGENT, RC_PARAMS, NET_TIMEOUT_MS } from "./config.mjs";
 import { extractChange } from "./wikidiff.mjs";
 
 const REVERT_TAGS = new Set(["mw-reverted", "mw-manual-revert"]);
@@ -14,6 +14,7 @@ async function api(params) {
   );
   const res = await fetch(`${WIKI_API}?${new URLSearchParams(clean)}`, {
     headers: { "User-Agent": WIKI_USER_AGENT },
+    signal: AbortSignal.timeout(NET_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`wikipedia HTTP ${res.status}`);
   const json = await res.json();

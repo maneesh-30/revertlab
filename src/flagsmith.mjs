@@ -16,7 +16,7 @@
 //   flushEvents() -> Promise<void>
 import { createFlagsmithInstance } from "@flagsmith/flagsmith/isomorphic";
 import {
-  FLAG, KILL_SWITCH, ARM_CONTROL, ARM_TREATMENT, FLAGSMITH_SERVER_KEY,
+  FLAG, KILL_SWITCH, ARM_CONTROL, ARM_TREATMENT, FLAGSMITH_SERVER_KEY, NET_TIMEOUT_MS,
 } from "./config.mjs";
 
 const EDGE = "https://edge.api.flagsmith.com/api/v1";
@@ -48,6 +48,7 @@ export async function init() {
 export async function killSwitchOpen() {
   const res = await fetch(`${EDGE}/flags/`, {
     headers: { "X-Environment-Key": FLAGSMITH_SERVER_KEY },
+    signal: AbortSignal.timeout(NET_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`flagsmith flags HTTP ${res.status}`);
   const flags = await res.json();

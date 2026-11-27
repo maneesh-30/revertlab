@@ -3,7 +3,7 @@
 //
 // Both are pre-registered. Neither may be changed while the run is collecting.
 import {
-  MODEL, GROQ_URL, GROQ_API_KEY, MAX_COMPLETION_TOKENS,
+  MODEL, GROQ_URL, GROQ_API_KEY, MAX_COMPLETION_TOKENS, NET_TIMEOUT_MS,
 } from "./config.mjs";
 
 export const SUSPICIOUS = "SUSPICIOUS";
@@ -58,6 +58,7 @@ export async function modelArm({ title, delta, evidence }) {
       ],
       max_tokens: MAX_COMPLETION_TOKENS,
     }),
+    signal: AbortSignal.timeout(NET_TIMEOUT_MS),
   });
 
   if (!res.ok) {

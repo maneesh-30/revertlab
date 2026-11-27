@@ -436,3 +436,70 @@ hour of the day at least once, and the table above will be a description of a
 transient state rather than of the result. That depends on the machine not sleeping
 again. If it does, the under-coverage above is what gets reported, and this
 paragraph is the record of what was supposed to happen.
+
+---
+
+### 2026-11-27, 18:35 IST — 356 edits collected
+
+Two unrelated things, both recorded because both touched the run.
+
+#### 1. Network calls had no timeout. They do now.
+
+Three of the four outbound HTTP calls in the collector were plain `fetch` with no
+`signal`:
+
+| call | purpose | timeout before |
+|---|---|---|
+| `src/wikipedia.mjs` | the edit feed and the revert check | none |
+| `src/strategies.mjs` | Groq, i.e. the model arm's verdict | none |
+| `src/flagsmith.mjs` | the kill-switch read | none |
+| `src/notify.mjs` | phone alerts | 10s |
+
+Node's `fetch` has no default timeout. When the laptop's Wi-Fi drops mid-request the
+TCP connection is left half-open and the `await` does not settle until Windows gives
+up on the socket. Measured in this run, that takes **14 to 23 minutes** — five to
+eight lost ticks per drop. The gaps are in the log and anyone can list them from
+`assignedAt`: 14.2 min, 21.1 min, 22.7 min, and 18.2 min ending 12:58:51Z.
+
+All three now carry `AbortSignal.timeout(NET_TIMEOUT_MS)` with `NET_TIMEOUT_MS`
+= 30 seconds, defined once in `src/config.mjs`. Thirty seconds is far longer than
+any of these calls needs and far shorter than the three-minute tick, so a dropped
+connection costs **one** tick instead of six, and the next tick opens a fresh socket.
+
+**What this changes in the data.** Nothing about assignment, verdicts, metrics or
+the decision rule. One second-order effect is worth stating: a Groq call that is
+cut off at 30 seconds throws, and `modelArm` records a thrown call as an error row
+rather than inventing a verdict. So timeouts can raise the model arm's recorded
+error count. That was already true before this change — a hung call threw too, just
+twenty minutes later — so this shortens an existing behaviour rather than
+introducing one. The void condition (either arm above 5% errors) is unchanged and
+still applies; the model arm stands at 1 error in 182 calls, or 0.5%.
+
+#### 2. A second collector ran for 94 seconds by mistake.
+
+While verifying that the patched modules still import cleanly, the check was written
+as `import('./src/collect.mjs')`. Importing that module *starts* it. For 94 seconds
+two collectors were running against the same log.
+
+What it did, in full: it admitted **two** edits, both to the model arm —
+rev `1388290766` (SUSPICIOUS, 817 tokens) at 13:00:17.798Z and rev `1388293058`
+(FINE, 284 tokens) at 13:01:51.329Z — and it ran one reconcile pass that resolved 8
+rows and fired 6 conversions. It was stopped as soon as it was noticed.
+
+**The log is intact.** 356 lines, 356 parse cleanly, zero duplicate `revid`s. The
+reconcile pass is idempotent and read-only against Wikipedia; conversions are keyed
+by identifier, so a conversion fired twice is the same conversion.
+
+**The two rows are kept, not deleted.** They are real edits, really assigned by
+Flagsmith, really judged by the model arm, with real token cost. Deleting observed
+data to tidy a protocol breach is the worse of the two faults. What is irregular is
+only the admission *rate*: two edits in 94 seconds instead of one every three
+minutes, both landing in the model arm, moving the split from 51.0/49.0 to
+51.1/48.9. Intake rate is a design parameter, not a measurement, and assignment
+remained Flagsmith's.
+
+Anyone who wants the run without them can filter two revids. The numbers in this
+repository include them.
+
+**Nothing in the body above changes**, and the stop time remains 2026-11-28,
+18:00 IST.
