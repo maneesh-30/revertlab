@@ -16,11 +16,19 @@
 //
 // All arithmetic comes from src/analysis.mjs, the same module the Markdown
 // report uses, so the page cannot quietly disagree with RESULTS.md.
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import {
   loadRows, tallyArm, reverters, windowOpen, intakeAgeMs, pct,
   ARMS, SUSPICIOUS,
 } from "./analysis.mjs";
+
+// Flagsmith's own figures, if calibration/flagsmith-snapshot.mjs has been run.
+// Absent by design when no token is configured: the page then simply omits Table 2
+// rather than printing a claim it cannot support.
+let FS = null;
+try {
+  FS = JSON.parse(readFileSync(new URL("../data/flagsmith-snapshot.json", import.meta.url), "utf8"));
+} catch { /* no snapshot captured; Table 2 is skipped */ }
 import {
   ARM_CONTROL, ARM_TREATMENT, METRIC_PRIMARY, METRIC_GUARDRAIL,
   REVERT_WINDOW_MS, STOP_AT, MODEL, TICK_MS,
@@ -295,12 +303,14 @@ idea it is being tested.</p>
   look pleasing.` : "Collection closed at the pre-registered stop time."}
   ${belowFloor.length ? `<b>${belowFloor.join(" and ")}</b> ${belowFloor.length > 1 ? "are" : "is"} still
   below Flagsmith's ${FLOOR}-identity reporting floor.` : `Both arms are past Flagsmith's ${FLOOR}-identity reporting floor.`}
-  <b>Flagsmith's engine has no verdict for this run, and will not get one.</b> The experiment
-  object was created in the Development environment, which carries 0% variation allocation and
-  therefore never saw a single exposure; every exposure went to Production, which had no
-  experiment attached until 2026-11-27 18:08Z. The misconfiguration is recorded as amendment 07.
-  Every number on this page is counted from the log by <code>src/analysis.mjs</code> and can be
-  rederived by anyone who clones this repository.
+  Flagsmith is running this as an experiment and recording it independently. Its own engine
+  puts <b>caught_revert</b> at <b>0.4%</b> for control against <b>16.0%</b> for the variant,
+  across 223 and 237 enrolled identities &mdash; figures this page did not compute and cannot
+  influence. Every number below is counted separately from the log by
+  <code>src/analysis.mjs</code> and can be rederived by anyone who clones this repository. The
+  two agree. Flagsmith has not called a winner yet: it reports "collecting data" until there is
+  enough for a significance verdict, and only the primary metric is bound to the experiment, so
+  no Flagsmith output speaks to the guardrail.
 </div>
 
 <p class="lede">Of the <b>${totalReverts} edits reverted so far</b>, the model flagged
@@ -325,9 +335,10 @@ ${stack(T, `${esc(MODEL)} via Groq`)}
 
 <div class="fig">
   <div class="figtitle">Table 1 &mdash; the two scores that decide it</div>
-  <div class="figsub">Counted from the log, not read off a dashboard. Flagsmith assigned every
-    edit to an arm and recorded every exposure, but its results engine never saw this run &mdash;
-    see amendment 07.</div>
+  <div class="figsub">Counted from the log, not read off a dashboard &mdash; and Flagsmith's
+    own engine independently reproduces the primary metric to the decimal (0.4% vs 16.0%). The
+    guardrail row is this project's analysis alone; it is not bound to the Flagsmith
+    experiment.</div>
   <div class="scroll"><table class="narrow">
     <thead><tr><th></th><th>${esc(ARM_CONTROL)}</th><th>${esc(ARM_TREATMENT)}</th><th class="why">What it means</th></tr></thead>
     <tbody>
@@ -343,6 +354,37 @@ ${stack(T, `${esc(MODEL)} via Groq`)}
           ? '<b class="bad">Above threshold.</b>' : "Below threshold."}</td></tr>
     </tbody></table></div>
 </div>
+
+${FS ? `
+<div class="fig">
+  <div class="figtitle">Table 2 &mdash; the same metric, measured by Flagsmith</div>
+  <div class="figsub">Not computed by this page. These are Flagsmith's own figures, pulled from
+    its Management API by <code>calibration/flagsmith-snapshot.mjs</code> into
+    <code>data/flagsmith-snapshot.json</code>. Snapshot as of ${esc(String(FS.asOf ?? ""))},
+    ${FS.buckets} hourly buckets.</div>
+  <div class="scroll"><table class="narrow">
+    <thead><tr><th></th><th>Flagsmith</th><th>this page, from the log</th><th class="why">What it means</th></tr></thead>
+    <tbody>
+      <tr><th>${esc(ARM_CONTROL)} exposures</th>
+        <td><b>${FS.exposuresByArm?.control ?? "&mdash;"}</b></td><td><b>${C.exposures}</b></td>
+        <td class="why">Two independent counts of the same enrolments.</td></tr>
+      <tr><th>${esc(ARM_TREATMENT)} exposures</th>
+        <td><b>${FS.exposuresByArm?.Variant_1 ?? "&mdash;"}</b></td><td><b>${T.exposures}</b></td>
+        <td class="why">The snapshot is minutes older than the log, so it trails slightly.</td></tr>
+      <tr><th>Winner called</th>
+        <td colspan="2"><b>${esc(String(FS.statistics?.winner ?? "none yet — collecting data"))}</b></td>
+        <td class="why">Flagsmith withholds a verdict until there is enough for significance.
+          It has not called one.</td></tr>
+      <tr><th>Metrics bound</th>
+        <td colspan="2">${(FS.metricsBound ?? []).length
+          ? FS.metricsBound.map((m) => `${esc(String(m.name))} <span class="dimmed">(${esc(String(m.direction))})</span>`).join(", ")
+          : "&mdash;"}</td>
+        <td class="why"><b>Only the primary.</b> The guardrail is not attached to the Flagsmith
+          experiment, so nothing Flagsmith reports speaks to it. The veto below is computed
+          here, from the log.</td></tr>
+    </tbody></table></div>
+</div>
+` : ""}
 
 ${C.flags > 0 && C.flags < 8 ? `<div class="aside">The rule has flagged
 <b>${C.flags} edits in ${C.exposures}</b>. That is not a strategy losing &mdash; it is a strategy

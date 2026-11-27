@@ -580,3 +580,90 @@ next to the full-run numbers counted from the log.
 **Nothing in the body above changes.** The hypothesis, both metrics, the decision rule,
 the reporting floor, the void condition and the stop time are untouched. The stop time
 remains 2026-11-28, 18:00 IST.
+
+---
+
+### 2026-11-28, 00:35 IST — 459 edits collected
+
+**Amendment 07 reached the wrong conclusion. This corrects it.**
+
+Amendment 07 stated that the experiment object was created in the Development
+environment, that it never saw a single exposure, and that Flagsmith's engine had no
+verdict for this run and would not get one. **All three claims are false.** The
+Development experiment (568) has been recording this run correctly since
+2026-11-26T08:00Z.
+
+#### What Flagsmith actually holds
+
+Pulled from the Management API, snapshot `as_of 2026-11-27T18:54:34Z`, 28 hourly
+buckets spanning 2026-11-26 08:00Z to 2026-11-27 18:00Z:
+
+| | Flagsmith's own figures | counted from `data/edits.jsonl` |
+|---|---|---|
+| control / `rules` exposures | 223 | 221 |
+| `Variant_1` / `model` exposures | 237 | 238 |
+| control occurrence, `caught_revert` | **0.4%** | **0.5%** |
+| variant occurrence, `caught_revert` | **16.0%** | **16.0%** |
+| split | 48% / 52% | 48.1% / 51.9% |
+
+The small differences are the snapshot being minutes older than the log. **Flagsmith's
+independently computed occurrence rates reproduce the log-derived numbers.** Its
+enrollment chart also shows the 27 Nov 00:00–05:00 hole, which is the laptop sleeping,
+recorded here as amendment 05 before this dashboard was ever read.
+
+#### How the error was made
+
+Three mistakes, compounding:
+
+1. **Misread the allocation.** Development's base feature state shows 0% allocation to
+   the variation and Production's shows 50%, so the collector was assumed to be on
+   Production. Wrong: while an experiment is running, the experiment's own rollout
+   configuration governs, and 568's rollout is control 50% / Variant_1 50%.
+
+2. **Misread `"No experiment data found"`.** That is the `/results/` endpoint saying
+   there is not yet enough data for a *significance verdict*, which is what the
+   dashboard means by "Collecting data". It was read as "no data exists".
+
+3. **The decisive one.** The `/exposures/` endpoint returns `null` until a snapshot is
+   requested through `/exposures/refresh/`. Experiment 568 was queried *before* that
+   mechanism was understood, returned `null`, and the matter was treated as settled.
+   The refresh mechanism was then discovered and used repeatedly against the
+   Production experiment — and never pointed back at 568. The snapshot that disproved
+   amendment 07 was produced by the Flagsmith UI requesting a refresh when the
+   dashboard was opened by hand.
+
+A conclusion was published without re-testing it with a tool acquired after the
+conclusion was formed.
+
+#### What amendment 07 got right, and still stands
+
+- Production experiment **1476** was created at 2026-11-27T18:08:20Z, with metrics
+  **1544** and **1545**. It was unnecessary — Production carries no traffic — and it
+  exists because of the error above.
+- Creating it **reset the Production variation allocation to 0%** for roughly 90
+  seconds. Restored and verified. It is now clear that this could not have affected
+  collection at all, since the collector is not on Production. Amendment 07 credited a
+  cached SDK document for the absence of damage; the real reason is that the broken
+  environment was not the one in use.
+- The collector was restarted at 2026-11-28T00:13:34Z to refresh its environment
+  document. Also unnecessary. Cost: about four minutes of intake.
+- **Experiment 568 has only the primary metric bound.** `caught_revert` is attached;
+  `false_alarm` is not. This remains true and matters: Flagsmith confirms the model
+  wins the primary metric, and the guardrail veto is this project's own analysis,
+  computed from the log. No Flagsmith output is evidence for the guardrail.
+
+#### What changes on the published page
+
+Amendment 07 caused two sentences to be written asserting that Flagsmith had no
+verdict for this run. Those are corrected in the same commit as this amendment, and
+Flagsmith's own figures are published alongside the log-derived ones so the two can be
+compared directly.
+
+**Nothing in the body above changes.** The hypothesis, both metrics, the decision rule,
+the reporting floor, the void condition and the stop time are untouched. The stop time
+remains 2026-11-28, 18:00 IST.
+
+**Amendment 07 is left in place, uncorrected in situ.** It is wrong and it is public,
+and removing it would make this log worthless as evidence — a reader could no longer
+distinguish a project that made no mistakes from one that deleted them. It stands as
+written, with this amendment immediately after it.

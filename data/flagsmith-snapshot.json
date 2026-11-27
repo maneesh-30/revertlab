@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-11-27T19:02:07.656Z",
+  "asOf": "2026-11-27T19:01:53.612952Z",
+  "experiment": {
+    "id": 568,
+    "name": "Rules vs model for revert prediction",
+    "status": "running",
+    "startedAt": "2026-11-26T08:10:12.083607Z"
+  },
+  "metricsBound": [
+    {
+      "name": "Caught a revert",
+      "direction": "increase"
+    }
+  ],
+  "exposuresByArm": {
+    "control": 223,
+    "Variant_1": 240
+  },
+  "buckets": 29,
+  "firstBucket": "2026-11-26T08:00:00+00:00",
+  "lastBucket": "2026-11-27T19:00:00+00:00",
+  "statistics": {
+    "p_value": 1,
+    "significant": false,
+    "chance_to_win": {},
+    "lift": "N/A",
+    "winner": null,
+    "recommendation": "No experiment data found",
+    "sample_size_warning": null
+  },
+  "variants": []
+}
