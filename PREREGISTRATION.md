@@ -667,3 +667,40 @@ remains 2026-11-28, 18:00 IST.
 and removing it would make this log worthless as evidence — a reader could no longer
 distinguish a project that made no mistakes from one that deleted them. It stands as
 written, with this amendment immediately after it.
+
+---
+
+### 2026-11-28, 01:05 IST — 465 edits collected · cleanup note
+
+The Production objects created under the mistaken conclusion of amendment 07 have been
+removed. Recorded here because they were writes against the live Flagsmith account,
+and because amendment 07 names them.
+
+| object | action | result |
+|---|---|---|
+| experiment **1476**, Production | paused, then deleted | `200`, then `204` |
+| metric **1544** "Caught a revert", Production | deleted | `204` |
+| metric **1545** "False alarm", Production | deleted | `204` |
+
+Flagsmith refuses to delete a running experiment (`400`) or a metric bound to one
+(`409`), so the experiment was paused first. **`pause` was used rather than
+`complete`**, because completing an experiment can apply a rollout decision and ship a
+variant, which is not something to trigger casually against a live environment even
+one carrying no traffic.
+
+State afterwards, verified by reading it back:
+
+- Production: no experiments, no metrics, variation allocation 50%, flag enabled
+- Development: experiment 568 running, variation allocation 0% at the feature state
+  while the experiment's own 50/50 rollout governs, flag enabled
+
+Neither allocation changed during the deletion. **Nothing in Development was touched at
+any point** — the environment the collector actually uses has not been modified since
+before this run began, and experiment 568 continued recording throughout
+(465 enrolments at 19:08Z, matching the log).
+
+The Production allocation remains at 50% rather than being returned to whatever it was
+before 2026-11-27T18:08:20Z, because the value before that write was also 50%. The
+environment is back to its prior state.
+
+**Nothing in the body above changes.** The stop time remains 2026-11-28, 18:00 IST.
