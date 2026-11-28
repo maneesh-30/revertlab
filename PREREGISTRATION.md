@@ -777,3 +777,76 @@ The tally at the time of this amendment, unchanged in direction by the gap:
 **Nothing in the body above changes.** The stop time remains 2026-11-28, 18:00 IST —
 it is not extended to compensate for the gap, because moving a pre-registered stop time
 after seeing the data is exactly the thing pre-registration exists to prevent.
+
+---
+
+### 2026-11-28, 13:00 IST — 624 edits collected
+
+**Amendment 11 — amendment 10 named the wrong cause. Modern Standby was not the
+problem; being on battery was.**
+
+Amendment 10 attributed this morning's 3 h 42 m gap to the machine entering Modern
+Standby, and said the fix was to stop it sleeping (keep the lid open, set the lid-close
+action to do nothing). **That diagnosis was wrong, and so was the fix.** It was
+written from the standby events alone, without checking what else differed.
+
+The counter-example arrived five hours later. Today at **12:11:42 the machine entered
+Modern Standby again and stayed there until 12:41:22** — and collection did not even
+flinch. Nine edits were admitted during those thirty minutes, on an exact
+three-minute cadence:
+
+```
+2026-11-28T06:42:04Z rules     2026-11-28T06:54:04Z rules
+2026-11-28T06:45:04Z model     2026-11-28T06:57:04Z model
+2026-11-28T06:48:04Z model     2026-11-28T07:00:04Z model
+2026-11-28T06:51:04Z model     2026-11-28T07:03:04Z rules
+                               2026-11-28T07:06:04Z rules
+```
+
+So Modern Standby is survivable. What was different this morning is the **power
+source**, and through it the Wi-Fi adapter.
+
+| time (IST) | event |
+|---|---|
+| 02:53:38 | Kernel-Power **power source change** — the charger came out |
+| 04:04:40 | last edit admitted |
+| 04:06:46 | enters Modern Standby, **on battery** |
+| 04:06:53 | **connectivity in standby: Disconnected — Adaptive Connected Standby** |
+| 04:27:46 | **Disconnected again — Policy Setting** |
+| 07:46:48 | **power source change** (charger back in), exits standby, connectivity **Connected** |
+
+There were **no other connectivity-loss events all day**. The two that exist bracket
+the gap exactly, and nothing was disconnected during the harmless midday standby.
+
+The mechanism is one power-scheme setting, read back from this machine:
+
+| Wireless Adapter Settings → Power Saving Mode | |
+|---|---|
+| on AC | `0x00000000` — **Maximum Performance** |
+| on battery | `0x00000002` — **Medium Power Saving** |
+
+On battery, Windows is permitted to power the Wi-Fi radio down during Modern Standby,
+and at 04:06 it did. On AC it is not, which is why the midday standby cost nothing.
+The battery also reads 87% at 07:55 and 100% now, which is only consistent with it
+having run down overnight and been plugged back in at 07:46.
+
+**What this changes.** Nothing about the data: the gap is the same gap, the ~74
+un-admitted edits are the same edits, and no row is affected. What changes is the
+cause, the fix, and one claim that should not stand uncorrected — amendment 10 said
+"zero timeouts prevent idle sleep, not lid-close sleep", which pointed at a lid that
+was never shown to be involved. The lid was a guess dressed as a finding.
+
+The actual fix, applied now, is to stop treating the two power sources differently:
+
+```
+powercfg /setdcvalueindex SCHEME_CURRENT 19cbb8fa-5279-450e-9fac-8a3d5fedd0c1 12bbebe6-58d6-4636-95bb-3217ef867c1a 0
+powercfg /setactive SCHEME_CURRENT
+```
+
+**Amendment 10 is left in place, uncorrected in situ**, for the same reason amendment
+07 is. It was published, it was wrong, and deleting it would make this log a record of
+what we happened to get right rather than a record of the run. The pattern it belongs
+to is worth naming: both wrong amendments were written from the first evidence that
+fit, before looking for evidence that would not.
+
+**Nothing in the body above changes.** The stop time remains 2026-11-28, 18:00 IST.
