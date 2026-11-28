@@ -36,7 +36,8 @@ import {
 
 const REPO = "https://github.com/maneesh-30/revertlab";
 const FEED_ROWS = 40;
-const FLOOR = 50;             // Flagsmith will not report below this per arm
+const FLOOR = 50;             // identities per arm, pre-registered
+const CONV_FLOOR = 5;         // AND conversions per arm -- the half that was missed
 const OUT_DIR = new URL("../docs/", import.meta.url);
 
 const rows = loadRows();
@@ -52,6 +53,10 @@ const errs = rows.filter((r) => r.error);
 const modelExp = rows.filter((r) => r.arm === ARM_TREATMENT).length;
 const errRate = modelExp ? errs.length / modelExp : 0;
 const belowFloor = ARMS.filter((a) => tallyArm(rows, a).exposures < FLOOR);
+// PREREGISTRATION.md: ">= 50 identities and >= 5 conversions" per arm, or the run is
+// "underpowered, with no winner declared". The conversion half is the one that bit.
+const belowConvFloor = ARMS.filter((a) => tallyArm(rows, a).caught < CONV_FLOOR);
+const underpowered  = belowFloor.length > 0 || belowConvFloor.length > 0;
 
 const C = tallyArm(rows, ARM_CONTROL);     // the rule
 const T = tallyArm(rows, ARM_TREATMENT);   // the model
@@ -301,16 +306,23 @@ idea it is being tested.</p>
   ${collecting ? `Collection runs until <b>${STOP_AT.toISOString().slice(0, 16).replace("T", " ")}Z</b>
   (2026-11-28 18:00 IST), fixed in advance so it cannot be stopped the moment the numbers
   look pleasing.` : "Collection closed at the pre-registered stop time."}
-  ${belowFloor.length ? `<b>${belowFloor.join(" and ")}</b> ${belowFloor.length > 1 ? "are" : "is"} still
-  below Flagsmith's ${FLOOR}-identity reporting floor.` : `Both arms are past Flagsmith's ${FLOOR}-identity reporting floor.`}
-  Flagsmith is running this as an experiment and recording it independently. Its own engine
-  puts <b>caught_revert</b> at <b>0.4%</b> for control against <b>16.0%</b> for the variant,
-  across 223 and 237 enrolled identities &mdash; figures this page did not compute and cannot
-  influence. Every number below is counted separately from the log by
-  <code>src/analysis.mjs</code> and can be rederived by anyone who clones this repository. The
-  two agree. Flagsmith has not called a winner yet: it reports "collecting data" until there is
-  enough for a significance verdict, and only the primary metric is bound to the experiment, so
-  no Flagsmith output speaks to the guardrail.
+  ${belowFloor.length ? `<b>${belowFloor.join(" and ")}</b> ${belowFloor.length > 1 ? "are" : "is"}
+  below Flagsmith's ${FLOOR}-identity reporting floor.` : `Both arms cleared Flagsmith's
+  ${FLOOR}-identity floor.`}
+  ${belowConvFloor.length ? `<b>But ${belowConvFloor.join(" and ")} finished below the
+  ${CONV_FLOOR}-conversion half of the same pre-registered floor</b>
+  (${belowConvFloor.map((a) => `${esc(a)}: ${tallyArm(rows, a).caught}`).join(", ")}), and the
+  pre-registration is explicit about what that means: <b>underpowered, with no winner
+  declared</b>. Flagsmith declares none either &mdash;
+  <code>winner: ${esc(String(FS.statistics?.winner ?? "null"))}</code>,
+  <code>significant: ${esc(String(FS.statistics?.significant ?? false))}</code>.
+  The guardrail therefore vetoes nothing: the pre-registration forbids reading it when the
+  primary is inconclusive. Everything below this line is <b>description, not a verdict</b>.`
+  : `Both arms also cleared the ${CONV_FLOOR}-conversion half of the floor.`}
+  Flagsmith ran this as an experiment and counted it independently: <b>${FS.exposuresByArm?.control ?? "&mdash;"}</b>
+  control and <b>${FS.exposuresByArm?.Variant_1 ?? "&mdash;"}</b> variant enrolments, figures this
+  page did not compute and cannot influence. Every number below is counted separately from the
+  log and can be rederived by anyone who clones this repository. The two agree.
 </div>
 
 <p class="lede">Of the <b>${totalReverts} edits reverted so far</b>, the model flagged
@@ -380,8 +392,9 @@ ${FS ? `
           ? FS.metricsBound.map((m) => `${esc(String(m.name))} <span class="dimmed">(${esc(String(m.direction))})</span>`).join(", ")
           : "&mdash;"}</td>
         <td class="why"><b>Only the primary.</b> The guardrail is not attached to the Flagsmith
-          experiment, so nothing Flagsmith reports speaks to it. The veto below is computed
-          here, from the log.</td></tr>
+          experiment, so nothing Flagsmith reports speaks to it. It is counted here from the
+          log, and reported descriptively &mdash; with the primary inconclusive, the
+          pre-registration does not let it decide anything.</td></tr>
     </tbody></table></div>
 </div>
 ` : ""}

@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-11-27T20:35:18.391Z",
+  "capturedAt": "2026-11-28T13:46:54.443Z",
   "note": "Raw Flagsmith API responses, committed as evidence because the dashboard is not public. Nothing here is retyped or summarised.",
   "sources": {
     "environmentFlags": {
@@ -62,15 +62,15 @@
         "meta": 200
       },
       "exposuresByArm": {
-        "control": 235,
-        "Variant_1": 259
+        "control": 350,
+        "Variant_1": 374
       },
       "body": {
         "exposures": {
           "exposures": {
-            "as_of": "2026-11-27T20:35:19.840655Z",
+            "as_of": "2026-11-28T13:46:40.471853Z",
             "last_error_at": null,
-            "refresh_requested_at": "2026-11-27T20:35:19.683526Z",
+            "refresh_requested_at": "2026-11-28T13:46:40.420533Z",
             "payload": {
               "timeseries": {
                 "points": [
@@ -278,8 +278,99 @@
                   {
                     "bucket": "2026-11-27T20:00:00+00:00",
                     "new_identities": {
+                      "control": 7,
+                      "Variant_1": 13
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-27T21:00:00+00:00",
+                    "new_identities": {
+                      "control": 11,
+                      "Variant_1": 9
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-27T22:00:00+00:00",
+                    "new_identities": {
                       "control": 4,
+                      "Variant_1": 7
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T02:00:00+00:00",
+                    "new_identities": {
+                      "control": 7,
+                      "Variant_1": 6
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T03:00:00+00:00",
+                    "new_identities": {
+                      "control": 9,
+                      "Variant_1": 11
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T04:00:00+00:00",
+                    "new_identities": {
+                      "control": 10,
+                      "Variant_1": 7
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T05:00:00+00:00",
+                    "new_identities": {
+                      "control": 8,
+                      "Variant_1": 12
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T06:00:00+00:00",
+                    "new_identities": {
+                      "control": 8,
+                      "Variant_1": 12
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T07:00:00+00:00",
+                    "new_identities": {
+                      "control": 8,
+                      "Variant_1": 10
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T08:00:00+00:00",
+                    "new_identities": {
+                      "control": 7,
                       "Variant_1": 8
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T09:00:00+00:00",
+                    "new_identities": {
+                      "control": 12,
+                      "Variant_1": 7
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T10:00:00+00:00",
+                    "new_identities": {
+                      "control": 12,
+                      "Variant_1": 7
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T11:00:00+00:00",
+                    "new_identities": {
+                      "control": 12,
+                      "Variant_1": 8
+                    }
+                  },
+                  {
+                    "bucket": "2026-11-28T12:00:00+00:00",
+                    "new_identities": {
+                      "control": 4,
+                      "Variant_1": 6
                     }
                   }
                 ],

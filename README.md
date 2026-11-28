@@ -9,51 +9,54 @@ scores the conversions. Sixty minutes later Wikipedia tells us who was right.
 
 Built for [Toggle Wars](https://wemakedevs.org), Track 01 — *Test Something Real*.
 
-**→ [Live results](https://maneesh-30.github.io/revertlab/)** — updated as the run goes on.
+**→ [RESULTS.md](RESULTS.md)** — the finished write-up: what we found, and why the
+pre-registration says no winner can be declared.
+
+**→ [Live results](https://maneesh-30.github.io/revertlab/)** — the same data as a page.
 Nothing to install, nothing to run.
 
 ---
 
 ## What we found
 
-> **Interim, at 456 edits.** Collection runs until 2026-11-28 18:00 IST. These numbers
-> are regenerated from the log at the stop; the shape of the result has been stable
-> since roughly edit 250.
+> **Collection complete.** 722 rows, stopped at the pre-registered time,
+> **2026-11-28 18:00 IST**. Full write-up: **[RESULTS.md](RESULTS.md)**.
 
-|  | byte-count rule | language model |
-|---|---|---|
-| Exposures | 219 | 237 |
-| Flagged as suspicious | 9 (4.1%) | 143 (60.3%) |
-| **Caught a revert** · *primary* | **1** | **38** |
-| **False alarm** · *guardrail* | **8** | **96** |
-| Missed a revert | 38 | 14 |
-| Correctly quiet | 165 | 76 |
-| Precision | 11.1% | 28.4% |
-| Recall | 2.6% | 73.1% |
-| Failed calls | 0 | 1 (0.4%) |
+### The pre-registered answer: no winner declared
 
-**The model wins the primary metric decisively and fails the guardrail decisively.**
+The control arm finished **one conversion short** of the reporting floor this project
+fixed before it had any data — *">= 50 identities and >= 5 conversions"* per arm,
+*"otherwise underpowered, with no winner declared."* It ended on **4**.
 
-It catches 38 reverts to the rule's 1 — a 38× difference on the metric the hypothesis
-was about. It also raises 96 false alarms to the rule's 8. The
-[decision rule](PREREGISTRATION.md), committed 12 h 59 m before the first edit was
-collected, says the guardrail vetoes: *a win on `caught_revert` does not justify
-shipping if `false_alarm` degrades.*
+Flagsmith agrees that nothing was decided: `winner: null`, `significant: false`,
+`lift: "N/A"`, captured raw in
+[`data/flagsmith-evidence.json`](data/flagsmith-evidence.json).
 
-So the answer is **do not ship the model**, and we did not get to choose that answer
-after seeing the data.
+So the guardrail did **not** veto anything. The pre-registration forbids reading the
+guardrail when the primary is inconclusive. **"We could not tell" is the result**, and
+a rule written before the data is what says so.
 
-**Why it fails.** The model calls **60.3% of all edits** suspicious, against a true
-revert rate of 20.9%. Catching three quarters of the reverts is not skill at that flag
-rate — it is most of what shouting at everyone would get you. The honest measure is
-precision against each arm's *own* chance baseline: the model scores 28.4% where
-guessing at its flag rate scores 23.2%. It is above chance, but not by much, and it
-buys that margin by flagging three edits in five.
+### What the log contains, descriptively
 
-The byte-count rule fails differently and worse: 2.6% recall means it sleeps through
-97% of reverts, and its 11.1% precision is *below* its own 18.4% chance line. Neither
-strategy is deployable. That is a real finding, not a failed experiment — and the
-guardrail is the only reason the model does not look like a success.
+| | exposures | flagged | `caught_revert` · primary | `false_alarm` · guardrail | precision | recall |
+|---|---|---|---|---|---|---|
+| **byte-count rule** | 348 | 20 (5.7%) | **4** | **16** | 20.0% | 6.7% |
+| **language model** | 374 | 228 (61.0%) | **51** | **177** | 22.4% | 70.8% |
+
+The model found twelve times as many reverts — and was barely more precise doing it:
+**22.4% against 20.0%**. Of every hundred edits it flagged, **78 had not been reverted
+by anyone**. Measured against a coin flagging at each arm's own rate, both score
+**1.16x**.
+
+The pre-registration called this shape before seeing it: *"an arm that flags
+everything scores the same primary as a perfect arm. The guardrail is what separates
+them."*
+
+**Would we pay for it?** On this evidence, no — projected onto Wikipedia's measured
+volume that is **+541 false alarms a day** and **3.4 wasted reviews for every extra
+revert caught**. But that is judgement, labelled as such in
+[RESULTS.md](RESULTS.md#what-a-decision-maker-should-do-with-this). The
+*pre-registered* verdict is narrower and less flattering: three days was not enough.
 
 ---
 
@@ -484,20 +487,17 @@ need no keys — runs with **no `.env` at all**. Clone it and look.
 
 ## Status
 
-**[Live results page](https://maneesh-30.github.io/revertlab/)** — regenerated with
-`npm run publish`, no server and no client-side JavaScript.
+**Collection complete.** Stopped at the pre-registered time, **2026-11-28 18:00 IST**,
+with **722 rows** — fixed in advance so it could not be stopped the moment the numbers
+looked pleasing, and deliberately *not* extended when a 3 h 42 m outage cost about 74
+edits.
 
-Collection runs until **2026-11-28 18:00 IST**, fixed in advance so it cannot be
-stopped the moment the numbers look pleasing. Final figures, Flagsmith's own raw API
-response as committed evidence, and the both-ways analysis will land in `RESULTS.md`.
+All six integrity-gate checks pass on the published rows (`npm run gate`).
 
-Provisional, at **130 edits, 2026-11-26 20:24 IST** — both arms past Flagsmith's
-50-identity reporting floor, decisive of nothing yet:
-
-| | exposures | flags | precision | recall |
-|---|---|---|---|---|
-| rules | 64 | 3 | 33% | 8% |
-| model | 66 | 41 | 24% | 80% |
-
-Base revert rate 20.6%. Model failures 1 of 66 (1.5%), against a pre-registered 5%
-void threshold.
+- **[RESULTS.md](RESULTS.md)** — the full write-up, including why no winner is declared.
+- **[Live results page](https://maneesh-30.github.io/revertlab/)** — regenerated with
+  `npm run publish`; no server, no client-side JavaScript.
+- **[`data/edits.jsonl`](data/edits.jsonl)** — every row, raw, including the ones that
+  make the result worse.
+- **[`data/flagsmith-evidence.json`](data/flagsmith-evidence.json)** — Flagsmith's own
+  API responses, committed because the dashboard is not public.

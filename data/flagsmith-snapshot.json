@@ -1,6 +1,6 @@
 {
-  "capturedAt": "2026-11-27T20:35:35.399Z",
-  "asOf": "2026-11-27T20:35:19.840655Z",
+  "capturedAt": "2026-11-28T13:47:12.725Z",
+  "asOf": "2026-11-28T13:46:40.471853Z",
   "experiment": {
     "id": 568,
     "name": "Rules vs model for revert prediction",
@@ -14,12 +14,12 @@
     }
   ],
   "exposuresByArm": {
-    "control": 235,
-    "Variant_1": 259
+    "control": 350,
+    "Variant_1": 374
   },
-  "buckets": 30,
+  "buckets": 43,
   "firstBucket": "2026-11-26T08:00:00+00:00",
-  "lastBucket": "2026-11-27T20:00:00+00:00",
+  "lastBucket": "2026-11-28T12:00:00+00:00",
   "statistics": {
     "p_value": 1,
     "significant": false,

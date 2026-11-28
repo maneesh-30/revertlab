@@ -138,34 +138,38 @@ edits are about to be reverted; Wikipedia supplies the answer key an hour later,
 idea it is being tested.</p>
 
 <div class="stamps">
-  <span class="stamp live"><i></i>Collecting</span>
-  <span class="stamp">492 edits</span>
-  <span class="stamp">Generated 2026-11-27 20:35Z</span>
+  <span class="stamp">Collection closed</span>
+  <span class="stamp">722 edits</span>
+  <span class="stamp">Generated 2026-11-28 18:08Z</span>
   <span class="stamp">Toggle Wars &middot; Track 01</span>
 </div>
 
 <div class="rule"></div>
 
 <div class="callout">
-  <b>Provisional. Nothing here is a result yet.</b>
-  Collection runs until <b>2026-11-28 12:30Z</b>
-  (2026-11-28 18:00 IST), fixed in advance so it cannot be stopped the moment the numbers
-  look pleasing.
-  Both arms are past Flagsmith's 50-identity reporting floor.
-  Flagsmith is running this as an experiment and recording it independently. Its own engine
-  puts <b>caught_revert</b> at <b>0.4%</b> for control against <b>16.0%</b> for the variant,
-  across 223 and 237 enrolled identities &mdash; figures this page did not compute and cannot
-  influence. Every number below is counted separately from the log by
-  <code>src/analysis.mjs</code> and can be rederived by anyone who clones this repository. The
-  two agree. Flagsmith has not called a winner yet: it reports "collecting data" until there is
-  enough for a significance verdict, and only the primary metric is bound to the experiment, so
-  no Flagsmith output speaks to the guardrail.
+  <b>Read the caveats below.</b>
+  Collection closed at the pre-registered stop time.
+  Both arms cleared Flagsmith's
+  50-identity floor.
+  <b>But rules finished below the
+  5-conversion half of the same pre-registered floor</b>
+  (rules: 4), and the
+  pre-registration is explicit about what that means: <b>underpowered, with no winner
+  declared</b>. Flagsmith declares none either &mdash;
+  <code>winner: null</code>,
+  <code>significant: false</code>.
+  The guardrail therefore vetoes nothing: the pre-registration forbids reading it when the
+  primary is inconclusive. Everything below this line is <b>description, not a verdict</b>.
+  Flagsmith ran this as an experiment and counted it independently: <b>350</b>
+  control and <b>374</b> variant enrolments, figures this
+  page did not compute and cannot influence. Every number below is counted separately from the
+  log and can be rederived by anyone who clones this repository. The two agree.
 </div>
 
-<p class="lede">Of the <b>103 edits reverted so far</b>, the model flagged
-<b>46 of the 61</b> it was shown. The byte-count rule flagged
-<b>2 of its 42</b>. But the model reached that by calling
-<b>61.4% of every edit suspicious</b> &mdash; which is exactly why the guardrail
+<p class="lede">Of the <b>132 edits reverted so far</b>, the model flagged
+<b>51 of the 72</b> it was shown. The byte-count rule flagged
+<b>4 of its 60</b>. But the model reached that by calling
+<b>61.0% of every edit suspicious</b> &mdash; which is exactly why the guardrail
 metric exists.</p>
 
 <div class="fig">
@@ -175,25 +179,25 @@ metric exists.</p>
 <div class="armfig">
   <div class="armhead">
     <span class="armname">rules <em>&mdash; byte-count rule, no model call</em></span>
-    <span class="armn">225 graded &middot; 8 awaiting</span>
+    <span class="armn">348 graded</span>
   </div>
   <div class="stack">
-    <div class="seg s-caught" style="width:0.89%" title="2 caught"></div>
-    <div class="seg s-false" style="width:4.00%" title="9 false alarms"></div>
-    <div class="seg s-missed" style="width:17.78%" title="40 missed">40 missed</div>
-    <div class="seg s-quiet" style="width:77.33%" title="174 correctly quiet">174 correctly quiet</div>
+    <div class="seg s-caught" style="width:1.15%" title="4 caught"></div>
+    <div class="seg s-false" style="width:4.60%" title="16 false alarms"></div>
+    <div class="seg s-missed" style="width:16.09%" title="56 missed">56 missed</div>
+    <div class="seg s-quiet" style="width:78.16%" title="272 correctly quiet">272 correctly quiet</div>
   </div>
 </div>
 <div class="armfig">
   <div class="armhead">
     <span class="armname">model <em>&mdash; openai/gpt-oss-120b via Groq</em></span>
-    <span class="armn">246 graded &middot; 12 awaiting</span>
+    <span class="armn">372 graded</span>
   </div>
   <div class="stack">
-    <div class="seg s-caught" style="width:18.70%" title="46 caught">46 caught</div>
-    <div class="seg s-false" style="width:42.28%" title="104 false alarms">104 false alarms</div>
-    <div class="seg s-missed" style="width:6.10%" title="15 missed"></div>
-    <div class="seg s-quiet" style="width:32.93%" title="81 correctly quiet">81 correctly quiet</div>
+    <div class="seg s-caught" style="width:13.71%" title="51 caught">51 caught</div>
+    <div class="seg s-false" style="width:47.58%" title="177 false alarms">177 false alarms</div>
+    <div class="seg s-missed" style="width:5.65%" title="21 missed"></div>
+    <div class="seg s-quiet" style="width:33.06%" title="123 correctly quiet">123 correctly quiet</div>
   </div>
 </div>
   <div class="legend">
@@ -213,14 +217,14 @@ metric exists.</p>
   <div class="scroll"><table class="narrow">
     <thead><tr><th></th><th>rules</th><th>model</th><th class="why">What it means</th></tr></thead>
     <tbody>
-      <tr><th>Precision</th><td><b>18.2%</b></td><td><b>30.7%</b></td>
+      <tr><th>Precision</th><td><b>20.0%</b></td><td><b>22.4%</b></td>
         <td class="why">When it shouts, how often it is right. Chance alone scores
-          18.7% and 24.8% respectively.</td></tr>
-      <tr><th>Recall</th><td><b>4.8%</b></td><td><b>75.4%</b></td>
+          17.2% and 19.4% respectively.</td></tr>
+      <tr><th>Recall</th><td><b>6.7%</b></td><td><b>70.8%</b></td>
         <td class="why">Of all the reverts it saw, how many it caught.</td></tr>
-      <tr><th>Flag rate</th><td>4.7%</td><td>61.4%</td>
+      <tr><th>Flag rate</th><td>5.7%</td><td>61.0%</td>
         <td class="why">How much of the stream it calls suspicious.</td></tr>
-      <tr><th>Failed calls</th><td>0</td><td>1 <span class="dimmed">(0.4%)</span></td>
+      <tr><th>Failed calls</th><td>0</td><td>2 <span class="dimmed">(0.5%)</span></td>
         <td class="why">Run is void above 5%. Below threshold.</td></tr>
     </tbody></table></div>
 </div>
@@ -230,16 +234,16 @@ metric exists.</p>
   <div class="figtitle">Table 2 &mdash; the same metric, measured by Flagsmith</div>
   <div class="figsub">Not computed by this page. These are Flagsmith's own figures, pulled from
     its Management API by <code>calibration/flagsmith-snapshot.mjs</code> into
-    <code>data/flagsmith-snapshot.json</code>. Snapshot as of 2026-11-27T20:35:19.840655Z,
-    30 hourly buckets.</div>
+    <code>data/flagsmith-snapshot.json</code>. Snapshot as of 2026-11-28T13:46:40.471853Z,
+    43 hourly buckets.</div>
   <div class="scroll"><table class="narrow">
     <thead><tr><th></th><th>Flagsmith</th><th>this page, from the log</th><th class="why">What it means</th></tr></thead>
     <tbody>
       <tr><th>rules exposures</th>
-        <td><b>235</b></td><td><b>233</b></td>
+        <td><b>350</b></td><td><b>348</b></td>
         <td class="why">Two independent counts of the same enrolments.</td></tr>
       <tr><th>model exposures</th>
-        <td><b>259</b></td><td><b>259</b></td>
+        <td><b>374</b></td><td><b>374</b></td>
         <td class="why">The snapshot is minutes older than the log, so it trails slightly.</td></tr>
       <tr><th>Winner called</th>
         <td colspan="2"><b>none yet — collecting data</b></td>
@@ -248,8 +252,9 @@ metric exists.</p>
       <tr><th>Metrics bound</th>
         <td colspan="2">Caught a revert <span class="dimmed">(increase)</span></td>
         <td class="why"><b>Only the primary.</b> The guardrail is not attached to the Flagsmith
-          experiment, so nothing Flagsmith reports speaks to it. The veto below is computed
-          here, from the log.</td></tr>
+          experiment, so nothing Flagsmith reports speaks to it. It is counted here from the
+          log, and reported descriptively &mdash; with the primary inconclusive, the
+          pre-registration does not let it decide anything.</td></tr>
     </tbody></table></div>
 </div>
 
@@ -302,51 +307,51 @@ convert.</p>
 <thead><tr><th></th><th>exp</th><th>resolved</th><th>flags</th>
 <th><code>caught</code></th><th><code>false alarm</code></th><th>missed</th><th>quiet</th><th>err</th>
 <th>precision</th><th>recall</th><th>flag rate</th></tr></thead>
-<tbody><tr><th>rules</th><td>233</td><td>225</td>
-      <td>11</td><td class="good">2</td><td class="bad">9</td>
-      <td>40</td><td>174</td><td>0</td>
-      <td><b>18.2%</b></td><td><b>4.8%</b></td><td>4.7%</td></tr>
-<tr><th>model</th><td>259</td><td>246</td>
-      <td>159</td><td class="good">46</td><td class="bad">104</td>
-      <td>15</td><td>81</td><td>1</td>
-      <td><b>30.7%</b></td><td><b>75.4%</b></td><td>61.4%</td></tr></tbody></table></div>
+<tbody><tr><th>rules</th><td>348</td><td>348</td>
+      <td>20</td><td class="good">4</td><td class="bad">16</td>
+      <td>56</td><td>272</td><td>0</td>
+      <td><b>20.0%</b></td><td><b>6.7%</b></td><td>5.7%</td></tr>
+<tr><th>model</th><td>374</td><td>372</td>
+      <td>228</td><td class="good">51</td><td class="bad">177</td>
+      <td>21</td><td>123</td><td>2</td>
+      <td><b>22.4%</b></td><td><b>70.8%</b></td><td>61.0%</td></tr></tbody></table></div>
 <div class="figsub" style="margin-top:18px"><b>Against chance</b> &mdash; post-hoc,
 <b>not pre-registered</b>, descriptive only. A coin flagging at the same rate would score
 each arm's own base revert rate.</div>
 <div class="scroll wide"><table class="narrow">
 <thead><tr><th></th><th>base rate</th><th>precision</th><th>chance gives</th><th>ratio</th></tr></thead>
-<tbody><tr><th>rules</th><td>18.7%</td><td>18.2%</td>
-      <td>18.7%</td><td><b>0.97&times;</b></td></tr>
-<tr><th>model</th><td>24.8%</td><td>30.7%</td>
-      <td>24.8%</td><td><b>1.24&times;</b></td></tr></tbody></table></div>
+<tbody><tr><th>rules</th><td>17.2%</td><td>20.0%</td>
+      <td>17.2%</td><td><b>1.16&times;</b></td></tr>
+<tr><th>model</th><td>19.4%</td><td>22.4%</td>
+      <td>19.4%</td><td><b>1.16&times;</b></td></tr></tbody></table></div>
 
 <div style="height:36px"></div>
 
 <div class="figtitle">Table 3 &mdash; window still open at assignment</div>
-<div class="figsub">Only the 470 rows that were genuine predictions, assigned while the
+<div class="figsub">Only the 700 rows that were genuine predictions, assigned while the
    60-minute window was still open. This is the sample the
    pre-registration intended.</div>
 <div class="scroll wide"><table>
 <thead><tr><th></th><th>exp</th><th>resolved</th><th>flags</th>
 <th><code>caught</code></th><th><code>false alarm</code></th><th>missed</th><th>quiet</th><th>err</th>
 <th>precision</th><th>recall</th><th>flag rate</th></tr></thead>
-<tbody><tr><th>rules</th><td>222</td><td>214</td>
-      <td>11</td><td class="good">2</td><td class="bad">9</td>
-      <td>36</td><td>167</td><td>0</td>
-      <td><b>18.2%</b></td><td><b>5.3%</b></td><td>5.0%</td></tr>
-<tr><th>model</th><td>248</td><td>236</td>
-      <td>154</td><td class="good">43</td><td class="bad">102</td>
-      <td>15</td><td>76</td><td>0</td>
-      <td><b>29.7%</b></td><td><b>74.1%</b></td><td>62.1%</td></tr></tbody></table></div>
+<tbody><tr><th>rules</th><td>337</td><td>337</td>
+      <td>20</td><td class="good">4</td><td class="bad">16</td>
+      <td>52</td><td>265</td><td>0</td>
+      <td><b>20.0%</b></td><td><b>7.1%</b></td><td>5.9%</td></tr>
+<tr><th>model</th><td>363</td><td>362</td>
+      <td>223</td><td class="good">48</td><td class="bad">175</td>
+      <td>21</td><td>118</td><td>1</td>
+      <td><b>21.5%</b></td><td><b>69.6%</b></td><td>61.4%</td></tr></tbody></table></div>
 <div class="figsub" style="margin-top:18px"><b>Against chance</b> &mdash; post-hoc,
 <b>not pre-registered</b>, descriptive only. A coin flagging at the same rate would score
 each arm's own base revert rate.</div>
 <div class="scroll wide"><table class="narrow">
 <thead><tr><th></th><th>base rate</th><th>precision</th><th>chance gives</th><th>ratio</th></tr></thead>
-<tbody><tr><th>rules</th><td>17.8%</td><td>18.2%</td>
-      <td>17.8%</td><td><b>1.02&times;</b></td></tr>
-<tr><th>model</th><td>24.6%</td><td>29.7%</td>
-      <td>24.6%</td><td><b>1.21&times;</b></td></tr></tbody></table></div>
+<tbody><tr><th>rules</th><td>16.6%</td><td>20.0%</td>
+      <td>16.6%</td><td><b>1.20&times;</b></td></tr>
+<tr><th>model</th><td>19.1%</td><td>21.5%</td>
+      <td>19.1%</td><td><b>1.13&times;</b></td></tr></tbody></table></div>
 
 <h2>Why there are two tables</h2>
 <p>A defect in the intake queue let a backlog build, so some edits were assigned <em>after</em>
@@ -354,10 +359,10 @@ their revert window had closed. Those rows are not predictions; they are judgeme
 that had already settled. The pre-registration had always said the backlog should be
 discarded, so this was a bug against the sealed document rather than a design change.</p>
 <div class="scroll"><table class="kv2"><tbody>
-  <tr><th>Rows</th><td>492</td></tr>
-  <tr><th>Window still open</th><td class="good">470 (95.5%)</td></tr>
-  <tr><th>Window already closed</th><td class="warn">22 (4.5%)</td></tr>
-  <tr><th>Intake age min / mean / max</th><td>0.4 / 8.7 / 112.7 min</td></tr>
+  <tr><th>Rows</th><td>722</td></tr>
+  <tr><th>Window still open</th><td class="good">700 (97.0%)</td></tr>
+  <tr><th>Window already closed</th><td class="warn">22 (3.0%)</td></tr>
+  <tr><th>Intake age min / mean / max</th><td>0.1 / 6.8 / 112.7 min</td></tr>
 </tbody></table></div>
 <div class="aside">Two things were checked rather than assumed. <b>No information leaked</b>:
 the evidence comes from <code>action=compare</code> of a revision against its parent, which is
@@ -372,19 +377,19 @@ blatant cases an arm may be re-deriving an existing bot's rules rather than find
 Counted separately for that reason.</p>
 <div class="scroll"><table class="narrow">
 <thead><tr><th>Reverted by</th><th>Count</th><th>Share</th></tr></thead>
-<tbody><tr><th>human</th><td>67</td><td>65.0%</td></tr>
-<tr><th>bot</th><td>25</td><td>24.3%</td></tr>
-<tr><th>untraced</th><td>11</td><td>10.7%</td></tr></tbody></table></div>
+<tbody><tr><th>human</th><td>88</td><td>66.7%</td></tr>
+<tr><th>bot</th><td>26</td><td>19.7%</td></tr>
+<tr><th>untraced</th><td>18</td><td>13.6%</td></tr></tbody></table></div>
 
 <h2>Failed model calls</h2>
 <p class="figsub">A pre-registered void condition: above <b>5%</b> of the model arm's exposures
 the run is reported as compromised, because a failed call biases that arm downward.</p>
 <div class="scroll"><table class="kv2"><tbody>
-  <tr><th>Failed</th><td class="good">1 of 259 = 0.4%</td></tr>
+  <tr><th>Failed</th><td class="good">2 of 374 = 0.5%</td></tr>
   <tr><th>Threshold</th><td>5%</td></tr>
   <tr><th>Status</th><td>below threshold</td></tr>
 </tbody></table></div>
-<p class="figsub" style="margin-top:14px"><code>2026-11-26T10:28Z</code> rev 1388010151 &mdash; groq reply truncated at 512 tokens</p>
+<p class="figsub" style="margin-top:14px"><code>2026-11-26T10:28Z</code> rev 1388010151 &mdash; groq reply truncated at 512 tokens<br><code>2026-11-28T05:54Z</code> rev 1388443114 &mdash; groq reply truncated at 512 tokens</p>
 
 <h2>The last 40 edits</h2>
 <p class="figsub">Every title links to the real diff on Wikipedia, so you can check any row
@@ -393,364 +398,364 @@ window had already closed.</p>
 <div class="scroll wide feed"><table>
 <thead><tr><th>Assigned</th><th>Arm</th><th>Article</th><th>Bytes</th><th>Age</th><th>Call</th><th>Outcome</th></tr></thead>
 <tbody><tr class="">
-  <td class="t">20:34</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388355521" target="_blank" rel="noopener">Ralf Dahrendorf</a></td>
-  <td class="num">+74</td>
-  <td class="num">2m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:31</td>
+  <td class="t">12:27</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388355061" target="_blank" rel="noopener">Ronald Dearing, Baron Dearing</a></td>
-  <td class="num">+74</td>
-  <td class="num">3m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388496836" target="_blank" rel="noopener">Cathedral of the Holy Cross, Aghtamar</a></td>
+  <td class="num">+51</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">20:28</td>
+  <td class="t">12:24</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388354722" target="_blank" rel="noopener">65th Writers Guild of America Awards</a></td>
-  <td class="num">-5</td>
-  <td class="num">3m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388496535" target="_blank" rel="noopener">Cathedral of Kars</a></td>
+  <td class="num">+102</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">20:25</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388354331" target="_blank" rel="noopener">Francis Pym</a></td>
-  <td class="num">+74</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:22</td>
+  <td class="t">12:21</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388353869" target="_blank" rel="noopener">Religion in South Korea</a></td>
-  <td class="num">+2</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388496271" target="_blank" rel="noopener">1995 in Philippine television</a></td>
+  <td class="num">-10</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">12:18</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388495941" target="_blank" rel="noopener">Sarkodie discography</a></td>
+  <td class="num">+60</td>
   <td class="num">3m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">20:19</td>
+  <td class="t">12:15</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388353507" target="_blank" rel="noopener">John Biffen</a></td>
-  <td class="num">+74</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:16</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388353058" target="_blank" rel="noopener">Girl You Know It&#39;s True (album)</a></td>
-  <td class="num">+67</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:13</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388352710" target="_blank" rel="noopener">Bernard Weatherill</a></td>
-  <td class="num">+74</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:10</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388352292" target="_blank" rel="noopener">List of Miss World runners-up and finalists</a></td>
-  <td class="num">-3</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:07</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388351875" target="_blank" rel="noopener">Sony Alpha 77 II</a></td>
-  <td class="num">+43</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:04</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388351419" target="_blank" rel="noopener">List of Nashville episodes</a></td>
-  <td class="num">-5</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">20:01</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388350956" target="_blank" rel="noopener">Tony Banks, Baron Stratford</a></td>
-  <td class="num">+74</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:58</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388350573" target="_blank" rel="noopener">Robert Alexander, Baron Alexander of Weedon</a></td>
-  <td class="num">+74</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:55</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388350306" target="_blank" rel="noopener">Emily Blatch, Baroness Blatch</a></td>
-  <td class="num">+74</td>
-  <td class="num">2m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:52</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388349883" target="_blank" rel="noopener">Eric Roll, Baron Roll of Ipsden</a></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388495590" target="_blank" rel="noopener">Otaku Vampire&#39;s Love Bite</a></td>
   <td class="num">0</td>
-  <td class="num">3m</td>
+  <td class="num">4m</td>
   <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:49</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388349554" target="_blank" rel="noopener">Soe Win (general)</a></td>
-  <td class="num">+65</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:46</td>
+  <td class="t">12:12</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388349247" target="_blank" rel="noopener">Song Car-Tunes</a></td>
-  <td class="num">-1</td>
-  <td class="num">2m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388495290" target="_blank" rel="noopener">Basilica of the Eternal Father, Trindade</a></td>
+  <td class="num">+51</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">12:09</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388494931" target="_blank" rel="noopener">Nha Trang Air Base</a></td>
+  <td class="num">+89</td>
+  <td class="num">4m</td>
   <td><b class="bad">suspicious</b></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:43</td>
+  <td class="t">12:06</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388349056" target="_blank" rel="noopener">Isabella I of Jerusalem</a></td>
-  <td class="num">-69</td>
-  <td class="num">1m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388494578" target="_blank" rel="noopener">Sarkodie (rapper)</a></td>
+  <td class="num">+84</td>
+  <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:40</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388348305" target="_blank" rel="noopener">Andrea Stewart-Cousins</a></td>
-  <td class="num">-27</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
+  <td class="t">12:03</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388494146" target="_blank" rel="noopener">Oskar Opstad Vike</a></td>
+  <td class="num">+36</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:37</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388347833" target="_blank" rel="noopener">Knekro</a></td>
-  <td class="num">+25</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">awaiting</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:34</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388347307" target="_blank" rel="noopener">James IV</a></td>
-  <td class="num">+1594</td>
+  <td class="t">12:00</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388493788" target="_blank" rel="noopener">Hank McCoy (film character)</a></td>
+  <td class="num">+53</td>
   <td class="num">3m</td>
   <td><b class="bad">suspicious</b></td>
   <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:31</td>
+  <td class="t">11:57</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388346994" target="_blank" rel="noopener">Nursery web spider</a></td>
-  <td class="num">0</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388493341" target="_blank" rel="noopener">Dharamdas</a></td>
+  <td class="num">+10</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:54</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388493126" target="_blank" rel="noopener">San Miguel de Tucumán Cathedral</a></td>
+  <td class="num">+54</td>
   <td class="num">2m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">&middot; quiet</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:28</td>
+  <td class="t">11:51</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388492671" target="_blank" rel="noopener">Nick Rhodes</a></td>
+  <td class="num">+77</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:48</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388346615" target="_blank" rel="noopener">Italy national rugby union team</a></td>
-  <td class="num">-1</td>
-  <td class="num">2m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388492383" target="_blank" rel="noopener">Give Me Tonight</a></td>
+  <td class="num">0</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:45</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388492065" target="_blank" rel="noopener">Justin Anderson (basketball)</a></td>
+  <td class="num">+4</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:42</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388491764" target="_blank" rel="noopener">Tanganyika (1961–1964)</a></td>
+  <td class="num">+4</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:39</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388491370" target="_blank" rel="noopener">Yang Wen-ke</a></td>
+  <td class="num">+19</td>
+  <td class="num">3m</td>
   <td><b class="bad">suspicious</b></td>
   <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:25</td>
+  <td class="t">11:36</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388491039" target="_blank" rel="noopener">Leopard seal</a></td>
+  <td class="num">-4</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="bad">&#10007; missed</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:33</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388345835" target="_blank" rel="noopener">Slicer (3D printing)</a></td>
-  <td class="num">-637</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388490824" target="_blank" rel="noopener">Shin Ji-a</a></td>
+  <td class="num">+30</td>
   <td class="num">3m</td>
   <td><b class="bad">suspicious</b></td>
-  <td><span class="good">&#10003; caught</span></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:22</td>
+  <td class="t">11:30</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388345431" target="_blank" rel="noopener">Slicer (3D printing)</a></td>
-  <td class="num">+637</td>
-  <td class="num">2m</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388490437" target="_blank" rel="noopener">The Face Thailand season 7</a></td>
+  <td class="num">+28</td>
+  <td class="num">3m</td>
   <td><b class="bad">suspicious</b></td>
-  <td><span class="good">&#10003; caught</span></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:19</td>
+  <td class="t">11:27</td>
   <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388345054" target="_blank" rel="noopener">Broxburn Athletic F.C.</a></td>
-  <td class="num">+4</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388490129" target="_blank" rel="noopener">Henry Hugglemonster</a></td>
+  <td class="num">+2541</td>
+  <td class="num">3m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:24</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388489985" target="_blank" rel="noopener">List of mayors of Wasilla, Alaska</a></td>
+  <td class="num">+38</td>
+  <td class="num">1m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:21</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388489517" target="_blank" rel="noopener">Chen Ting-fei</a></td>
+  <td class="num">+276</td>
+  <td class="num">3m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:18</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388489096" target="_blank" rel="noopener">List of world sports championships</a></td>
+  <td class="num">-1204</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:15</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388488908" target="_blank" rel="noopener">2010 Rhode Island gubernatorial election</a></td>
+  <td class="num">+15</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:12</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388488678" target="_blank" rel="noopener">Apple Martin</a></td>
+  <td class="num">+120</td>
+  <td class="num">2m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:09</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388488332" target="_blank" rel="noopener">Wellington Bays</a></td>
+  <td class="num">+301</td>
+  <td class="num">2m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:06</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388487941" target="_blank" rel="noopener">Yura Borisov</a></td>
+  <td class="num">+30</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:03</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388487554" target="_blank" rel="noopener">Austin Nosike</a></td>
+  <td class="num">+318</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">11:00</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388487227" target="_blank" rel="noopener">Stater Bros.</a></td>
+  <td class="num">+8</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:57</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388487004" target="_blank" rel="noopener">Toyota Brevis</a></td>
+  <td class="num">+31</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:54</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388486586" target="_blank" rel="noopener">Yeh Fitoor Tera</a></td>
+  <td class="num">+45</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:51</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388486282" target="_blank" rel="noopener">Raley&#39;s Supermarkets</a></td>
+  <td class="num">+72</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:48</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388485892" target="_blank" rel="noopener">Fazer (rapper)</a></td>
+  <td class="num">0</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:45</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388485539" target="_blank" rel="noopener">Dappy</a></td>
+  <td class="num">-107</td>
+  <td class="num">4m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:42</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388485213" target="_blank" rel="noopener">N-Dubz</a></td>
+  <td class="num">+45</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:39</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388484791" target="_blank" rel="noopener">Project Eden (video game)</a></td>
+  <td class="num">+19</td>
+  <td class="num">4m</td>
+  <td><b class="bad">suspicious</b></td>
+  <td><span class="bad">&#10007; false alarm</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:36</td>
+  <td><span class="pill r">rules</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388484627" target="_blank" rel="noopener">Yura Borisov</a></td>
+  <td class="num">+309</td>
   <td class="num">2m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="bad">&#10007; missed</span></td>
 </tr>
 <tr class="">
-  <td class="t">19:16</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388344486" target="_blank" rel="noopener">List of serving generals of the Pakistan Army</a></td>
-  <td class="num">+54</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:13</td>
+  <td class="t">10:33</td>
   <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388344101" target="_blank" rel="noopener">AU10TIX</a></td>
-  <td class="num">-1542</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="good">&#10003; caught</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:10</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388343724" target="_blank" rel="noopener">Herb Sutter</a></td>
-  <td class="num">-41</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="bad">&#10007; false alarm</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:07</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388343274" target="_blank" rel="noopener">2026 New York State Senate election</a></td>
-  <td class="num">+29</td>
-  <td class="num">4m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="good">&#10003; caught</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:04</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388342992" target="_blank" rel="noopener">DragonForce (album)</a></td>
-  <td class="num">+24</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">19:01</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388342648" target="_blank" rel="noopener">Heaven Baby (song)</a></td>
-  <td class="num">+13</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="bad">&#10007; false alarm</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:58</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388342338" target="_blank" rel="noopener">Tim Tawa</a></td>
-  <td class="num">-150</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="bad">&#10007; false alarm</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:55</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388342001" target="_blank" rel="noopener">1135</a></td>
-  <td class="num">-15</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:52</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388341684" target="_blank" rel="noopener">2026 GT Cup Open Europe</a></td>
-  <td class="num">0</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:49</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388341267" target="_blank" rel="noopener">Basilica of St. Joseph the Worker, Barbacena</a></td>
-  <td class="num">+51</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:46</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388340892" target="_blank" rel="noopener">Christmas in Mexico</a></td>
-  <td class="num">+57</td>
-  <td class="num">3m</td>
-  <td><b class="bad">suspicious</b></td>
-  <td><span class="good">&#10003; caught</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:43</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388339384" target="_blank" rel="noopener">2026 Serbian presidential election</a></td>
-  <td class="num">+422</td>
-  <td class="num">12m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:39</td>
-  <td><span class="pill m">model</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388340052" target="_blank" rel="noopener">Kirsten Smith (writer)</a></td>
-  <td class="num">0</td>
-  <td class="num">3m</td>
-  <td><span class="dimmed">fine</span></td>
-  <td><span class="dimmed">&middot; quiet</span></td>
-</tr>
-<tr class="">
-  <td class="t">18:36</td>
-  <td><span class="pill r">rules</span></td>
-  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388339532" target="_blank" rel="noopener">Adena mound</a></td>
-  <td class="num">0</td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388484067" target="_blank" rel="noopener">Jayne Mansfield</a></td>
+  <td class="num">-116</td>
   <td class="num">4m</td>
   <td><span class="dimmed">fine</span></td>
   <td><span class="dimmed">&middot; quiet</span></td>
+</tr>
+<tr class="">
+  <td class="t">10:30</td>
+  <td><span class="pill m">model</span></td>
+  <td class="ti"><a href="https://en.wikipedia.org/w/index.php?diff=1388483858" target="_blank" rel="noopener">Church of the Dormition of the Theotokos, Osijek</a></td>
+  <td class="num">+52</td>
+  <td class="num">3m</td>
+  <td><span class="dimmed">fine</span></td>
+  <td><span class="bad">&#10007; missed</span></td>
 </tr></tbody></table></div>
 
 <h2>What this does not show</h2>
