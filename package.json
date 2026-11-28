@@ -9,6 +9,8 @@
     "report": "node src/report.mjs",
     "publish": "node src/publish.mjs",
     "reconcile": "node src/reconcile.mjs",
+    "gate": "node calibration/integrity-gate.mjs",
+    "gate:test": "node calibration/integrity-gate.test.mjs",
     "check:flagsmith": "node calibration/flagsmith-check.mjs",
     "calibrate:supply": "node calibration/supply.mjs",
     "calibrate:power": "node calibration/power.mjs",

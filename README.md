@@ -250,6 +250,69 @@ collector. `npm run monitor` is the live view, in a second terminal.
 > their server-side key belongs to, and check `inExperiment` on the first identity
 > rather than assuming.
 
+## Do not take our word for any of it
+
+```
+npm run gate
+```
+
+Six checks that try to prove this experiment is broken. They run **before** any
+result is printed, and if one fails the gate prints the failures, refuses to print the
+tally, and exits `1`. That ordering is the whole point: a check you run after seeing a
+result you like is a check you have already stopped reading.
+
+Standard library only — no install, no key, no network. Everything it reads is
+committed to this repo.
+
+| check | what it would catch |
+|---|---|
+| **assignment balance** | a lopsided split, meaning the flag is not really assigning (sample ratio mismatch) |
+| **arm labels** | a silent fallback routing every edit to the control strategy — an A/A test wearing an A/B costume |
+| **log vs Flagsmith, hour by hour** | our count and Flagsmith's own count disagreeing, in either direction |
+| **no duplicate revisions** | one edit counted twice, which is what two collectors running at once looks like |
+| **exposure accounting** | a row with no exposure behind it, which is impossible by construction and so would mean a real defect |
+| **answer key independent of arm** | the two arms having been shown systematically different edits, which would make the comparison meaningless |
+
+The last one is the one we would most like you to look at. Wikipedia cannot see which
+arm we assigned, so the share of edits that actually get reverted **must** be the same
+in both arms. If it is not, nothing downstream compares like with like. It is the A/A
+check this design never had, run against the ground truth instead of against a
+synthetic arm.
+
+A worked example of the third check, from the run: Flagsmith and our log agree exactly
+on 34 of 36 closed hours. The two hours that differ each show **one extra control
+exposure on Flagsmith's side**, and that direction is the only one physically possible —
+the collector records the exposure, then runs the arm, then writes the row, so dying in
+between leaves an exposure with no row and never the reverse. The gate fails if the log
+is ever ahead, because that would mean a row we cannot account for.
+
+### The gate can fail, and here is the proof
+
+```
+npm run gate:test
+```
+
+Nine deliberately broken fixtures — a duplicated revision, a 90/10 split, a label the
+code has never heard of, reverts correlated with the arm, a log ahead of Flagsmith —
+each asserting the exit code **and** that the right check is the one that fires. A gate
+nobody has tried to break is decoration.
+
+Writing those tests caught one flaw in the gate itself: on a passing gate, a failure
+while *printing* the tally exited `1`, which would have told a reader that a check had
+failed when none had. Reporting is now wrapped, so the exit code reports the gate and
+nothing else.
+
+### What this gate is not
+
+**It was written on the final day of collection, with the results already visible.** A
+gate written before any data existed is stronger evidence, and at least one other entry
+in this hackathon did exactly that. This one cannot claim the same, and anyone weighing
+the two should weigh that difference.
+
+What it still buys is that the checks are mechanical and public. The numbers are no
+longer our word for it — and the checks that could have embarrassed us are the ones we
+wrote.
+
 ## What went wrong, and how you can tell
 
 Three defects were found and fixed during the build, and one outage hit the run.
@@ -412,6 +475,9 @@ discoveries.
 | `src/monitor.mjs`, `monitor/` | The live view. Read-only, keyless. |
 | `src/budget.mjs` | Measured token accounting and the daily halt. |
 | `data/edits.jsonl` | Every row, one JSON object per line. The raw evidence. |
+| `calibration/integrity-gate.mjs` | The six checks. Runs before any result is printed. `npm run gate` |
+| `calibration/integrity-gate.test.mjs` | Nine broken fixtures proving the gate fails when it should. `npm run gate:test` |
+| `calibration/flagsmith-evidence.mjs` | Pulls Flagsmith's own exposure and result figures. Needs the API token. |
 
 The read-only half of this repo — the monitor, the tally, the calibration scripts that
 need no keys — runs with **no `.env` at all**. Clone it and look.
