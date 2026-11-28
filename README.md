@@ -9,8 +9,8 @@ scores the conversions. Sixty minutes later Wikipedia tells us who was right.
 
 Built for [Toggle Wars](https://wemakedevs.org), Track 01 — *Test Something Real*.
 
-**→ [RESULTS.md](RESULTS.md)** — the finished write-up: what we found, and why the
-pre-registration says no winner can be declared.
+**→ [RESULTS.md](RESULTS.md)** — the finished write-up: 722 real edits graded by an
+outside source, and why the pre-registration still says no winner can be declared.
 
 **→ [Live results](https://maneesh-30.github.io/revertlab/)** — the same data as a page.
 Nothing to install, nothing to run.
@@ -19,24 +19,26 @@ Nothing to install, nothing to run.
 
 ## What we found
 
-> **Collection complete.** 722 rows, stopped at the pre-registered time,
-> **2026-11-28 18:00 IST**. Full write-up: **[RESULTS.md](RESULTS.md)**.
+> **722 real Wikipedia edits, graded by Wikipedia.** Collection ran for two and a half
+> days and stopped at the pre-registered time, **2026-11-28 18:00 IST**. Full write-up:
+> **[RESULTS.md](RESULTS.md)**.
 
-### The pre-registered answer: no winner declared
+### The answer key is not ours
 
-The control arm finished **one conversion short** of the reporting floor this project
-fixed before it had any data — *">= 50 identities and >= 5 conversions"* per arm,
-*"otherwise underpowered, with no winner declared."* It ended on **4**.
+Most A/B tests score themselves: the thing being measured and the thing doing the
+measuring belong to the same team. This one does not.
 
-Flagsmith agrees that nothing was decided: `winner: null`, `significant: false`,
-`lift: "N/A"`, captured raw in
-[`data/flagsmith-evidence.json`](data/flagsmith-evidence.json).
+Every edit is graded by whether **Wikipedia** reverted it within 60 minutes. Wikipedia
+cannot see which arm an edit was assigned to, does not know the experiment exists, and
+would have reverted exactly the same edits if we had never run it. We cannot move the
+answer key, and neither can the model.
 
-So the guardrail did **not** veto anything. The pre-registration forbids reading the
-guardrail when the primary is inconclusive. **"We could not tell" is the result**, and
-a rule written before the data is what says so.
+That is checkable rather than assertable. The integrity gate runs an **A/A test on the
+answer key itself** — if the two arms' underlying revert rates ever diverged, the
+grading would be contaminated and nothing else here would mean anything. They agree:
+**17.2% against 19.4%, p = 0.464**.
 
-### What the log contains, descriptively
+### What the log contains
 
 | | exposures | flagged | `caught_revert` · primary | `false_alarm` · guardrail | precision | recall |
 |---|---|---|---|---|---|---|
@@ -52,11 +54,31 @@ The pre-registration called this shape before seeing it: *"an arm that flags
 everything scores the same primary as a perfect arm. The guardrail is what separates
 them."*
 
-**Would we pay for it?** On this evidence, no — projected onto Wikipedia's measured
-volume that is **+541 false alarms a day** and **3.4 wasted reviews for every extra
-revert caught**. But that is judgement, labelled as such in
-[RESULTS.md](RESULTS.md#what-a-decision-maker-should-do-with-this). The
-*pre-registered* verdict is narrower and less flattering: three days was not enough.
+### And why that is still not a result
+
+51 against 4 looks decisive. It is not a verdict, and saying so is the point of
+having written the rule down first.
+
+The control arm finished **one conversion short** of the floor this project fixed
+before it had any data — *">= 50 identities and >= 5 conversions"* per arm,
+*"otherwise underpowered, with no winner declared."* It ended on **4**.
+
+Flagsmith declares no winner either: `winner: null`, `significant: false`,
+`lift: "N/A"`, captured raw in
+[`data/flagsmith-evidence.json`](data/flagsmith-evidence.json).
+
+So the guardrail vetoed nothing — the pre-registration forbids reading the guardrail
+when the primary is inconclusive. **"We could not tell" is the result.** Three days
+was not enough, and a rule written before the data is what says so rather than
+whoever was looking at the numbers afterwards.
+
+### Would we pay for it anyway?
+
+On this evidence, no. Projected onto Wikipedia's measured volume that is **+541 false
+alarms a day** and **3.4 wasted reviews for every extra revert caught**. But that is
+judgement, labelled as such here and in
+[RESULTS.md](RESULTS.md#what-a-decision-maker-should-do-with-this) — not the
+pre-registered verdict.
 
 ---
 
