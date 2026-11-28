@@ -704,3 +704,76 @@ before 2026-11-27T18:08:20Z, because the value before that write was also 50%. T
 environment is back to its prior state.
 
 **Nothing in the body above changes.** The stop time remains 2026-11-28, 18:00 IST.
+
+---
+
+### 2026-11-28, 08:05 IST — 531 edits collected
+
+**Amendment 10 — a second sleep gap, 3 hours 42 minutes, and a collector that did not
+come back.**
+
+Collection stopped at **2026-11-27T22:34:40Z** (04:04 IST) and did not resume. The
+cause is in the Windows event log, not in this code:
+
+| time (IST) | Kernel-Power event |
+|---|---|
+| 04:04:40 | last edit admitted (rev 1388374310) |
+| 04:06:46 | **the system is entering Modern Standby** |
+| 04:06:53 | connectivity in standby: Disconnected — *Adaptive Connected Standby* |
+| 04:27:46 | connectivity in standby: Disconnected — *Policy Setting* |
+| 07:46:48 | the system is exiting Modern Standby |
+
+This is the same failure as amendment 06's nine-hour gap, with one difference that
+matters: `standby-timeout-ac` and `standby-timeout-dc` were **both already 0** when it
+happened, having been set after that first gap. Zero timeouts prevent *idle* sleep.
+They do not prevent sleep from a closed lid, and on this machine the lid-close action
+is not exposed in the active power scheme, so it could not be read back or changed
+without unhiding the setting. The machine was on AC at 87% throughout.
+
+The second half is a slow resume, and the first account written here of it was wrong.
+What actually happened, from the event log and the process table:
+
+| time (IST) | |
+|---|---|
+| 07:46:48 | the system exits Modern Standby |
+| ~07:50 | every gate checked from a *separate* process: kill switch `true`, budget `0/150000`, 32 qualifying edits from the Wikipedia API in 698 ms |
+| 07:52:49 | **the original collector admits an edit** — rev 1388410182, model arm — roughly six minutes after wake |
+| by 07:53:57 | that process (PID 17868, started 00:13:34) is **gone**; `Stop-Process` reports no such id. It exited on its own and why is not established |
+| 07:53:57 | a fresh collector starts, PID 24248, queues 27 qualifying edits, and `reconcile` resolves 19 of the backlog (3 reverted) and fires 8 conversions |
+
+So the process was not permanently wedged, as this amendment first recorded. Its timer
+loop came back about six minutes behind the wake and produced one row before the
+process ended. The restart was precautionary, and the old process had already exited
+before the command ran. **Nothing was killed and no second collector existed at any
+point** — verified against the process table and by **zero duplicate revision ids
+across all 533 rows**.
+
+The `AbortSignal.timeout` ceilings added in amendment 06 bound any single request.
+Nothing bounds a timer loop that stops being scheduled across a three-and-a-half-hour
+standby, and nothing in the collector noticed that intake had stopped. **That is the
+real defect and it is not fixed.** With ten hours left on the clock, editing running
+collection code to add a watchdog is a worse risk than watching it by hand.
+
+Effect on the data, stated plainly:
+
+- **No rows were lost or corrupted.** 531 rows before the gap, 531 after. The
+  `reconcile` pass grades by revision id against Wikipedia on its own schedule, so the
+  edits admitted before 04:04 were graded normally once the machine woke.
+- **About 74 edits were never admitted** — 3 h 42 m at the observed intake of roughly
+  20 per hour. They were never assigned, so no exposure exists for them in Flagsmith
+  and neither arm is biased by their absence.
+- The gap is **visible in the data**: `assignedAt` jumps from `22:34:40Z` to the
+  restart. It is also visible in Flagsmith's own *Enrollment over time* chart, which is
+  the second flat stretch on it.
+- The projection at the stop falls from roughly 810 edits to roughly **730**.
+
+The tally at the time of this amendment, unchanged in direction by the gap:
+
+| | exposures | flagged | caught_revert | false_alarm |
+|---|---|---|---|---|
+| rules (control) | 251 | 13 | 2 | 10 |
+| model (variant) | 280 | 171 | 47 | 117 |
+
+**Nothing in the body above changes.** The stop time remains 2026-11-28, 18:00 IST —
+it is not extended to compensate for the gap, because moving a pre-registered stop time
+after seeing the data is exactly the thing pre-registration exists to prevent.
