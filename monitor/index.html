@@ -57,6 +57,8 @@
   .pulse.slow .dot { background:var(--warn) }
   .pulse.stalled{ color:var(--bad);  background:#f871711a; border-color:#f8717140 }
   .pulse.stalled .dot { background:var(--bad) }
+  .pulse.complete{ color:var(--good); background:#34d3991a; border-color:#34d39940 }
+  .pulse.complete .dot { background:var(--good) }
   @keyframes breathe { 0%,100%{opacity:1} 50%{opacity:.2} }
 
   /* ---------- scoreboard ---------- */
@@ -320,6 +322,7 @@ function render(s) {
     live:    "collecting · last edit " + human(s.liveness.sinceMs),
     slow:    "quiet for " + human(s.liveness.sinceMs),
     stalled: "stalled · nothing for " + human(s.liveness.sinceMs),
+    complete: "collection complete · stopped at the pre-registered time",
     waiting: "no edits yet",
   }[s.liveness.state];
 

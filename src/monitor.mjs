@@ -89,6 +89,12 @@ function liveness(rows) {
   if (!rows.length) return { state: "waiting", sinceMs: null };
   const last = Date.parse(rows.at(-1).assignedAt);
   const sinceMs = Date.now() - last;
+  // Past the pre-registered stop, no new rows is the CORRECT behaviour, not a
+  // fault. Calling that "stalled" reports a planned ending as a failure.
+  if (Date.now() >= STOP_AT.getTime()) {
+    return { state: "complete", sinceMs, lastAt: rows.at(-1).assignedAt,
+             stoppedAt: STOP_AT.toISOString() };
+  }
   // two missed ticks is noise; three is a problem
   const state = sinceMs < TICK_MS * 2 ? "live"
     : sinceMs < TICK_MS * 3 ? "slow"
