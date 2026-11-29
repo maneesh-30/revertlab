@@ -22,8 +22,8 @@ Nothing to install, nothing to run.
 
 ## What we found
 
-> **722 real Wikipedia edits, graded by Wikipedia.** Collection ran for two and a half
-> days and stopped at the pre-registered time, **2026-11-28 18:00 IST**. Full write-up:
+> **722 real Wikipedia edits, graded by Wikipedia.** Collection ran for 52 hours and
+> stopped at the pre-registered time, **2026-11-28 18:00 IST**. Full write-up:
 > **[RESULTS.md](RESULTS.md)**.
 
 ### The answer key is not ours
