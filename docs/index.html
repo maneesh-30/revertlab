@@ -140,7 +140,7 @@ idea it is being tested.</p>
 <div class="stamps">
   <span class="stamp">Collection closed</span>
   <span class="stamp">722 edits</span>
-  <span class="stamp">Generated 2026-11-29 11:19Z</span>
+  <span class="stamp">Generated 2026-11-29 11:36Z</span>
   <span class="stamp">Toggle Wars &middot; Track 01</span>
 </div>
 
@@ -166,7 +166,7 @@ idea it is being tested.</p>
   log and can be rederived by anyone who clones this repository. The two agree.
 </div>
 
-<p class="lede">Of the <b>132 edits reverted so far</b>, the model flagged
+<p class="lede">Of the <b>132 edits that were reverted</b>, the model flagged
 <b>51 of the 72</b> it was shown. The byte-count rule flagged
 <b>4 of its 60</b>. But the model reached that by calling
 <b>61.0% of every edit suspicious</b> &mdash; which is exactly why the guardrail
@@ -245,11 +245,14 @@ metric exists.</p>
         <td class="why">Two independent counts of the same enrolments.</td></tr>
       <tr><th>model exposures</th>
         <td><b>374</b></td><td><b>374</b></td>
-        <td class="why">The snapshot is minutes older than the log, so it trails slightly.</td></tr>
+        <td class="why">Flagsmith holds 2
+          more than the log in the control arm: the collector recorded the exposure and died
+          before writing its row. The reverse is impossible by construction, so a residual the
+          other way would be a real defect.</td></tr>
       <tr><th>Winner called</th>
-        <td colspan="2"><b>none yet — collecting data</b></td>
+        <td colspan="2"><b>none — the run ended underpowered</b></td>
         <td class="why">Flagsmith withholds a verdict until there is enough for significance.
-          It has not called one.</td></tr>
+          It never did — the control arm finished below the pre-registered 5-conversion floor.</td></tr>
       <tr><th>Metrics bound</th>
         <td colspan="2">Caught a revert <span class="dimmed">(increase)</span></td>
         <td class="why"><b>Only the primary.</b> The guardrail is not attached to the Flagsmith

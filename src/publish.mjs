@@ -326,7 +326,7 @@ idea it is being tested.</p>
   log and can be rederived by anyone who clones this repository. The two agree.
 </div>
 
-<p class="lede">Of the <b>${totalReverts} edits reverted so far</b>, the model flagged
+<p class="lede">Of the <b>${totalReverts} edits that were reverted</b>, the model flagged
 <b>${T.caught} of the ${T.caught + T.missed}</b> it was shown. The byte-count rule flagged
 <b>${C.caught} of its ${C.caught + C.missed}</b>. But the model reached that by calling
 <b>${pct(T.flagRate)} of every edit suspicious</b> &mdash; which is exactly why the guardrail
@@ -384,11 +384,16 @@ ${FS ? `
         <td class="why">Two independent counts of the same enrolments.</td></tr>
       <tr><th>${esc(ARM_TREATMENT)} exposures</th>
         <td><b>${FS.exposuresByArm?.Variant_1 ?? "&mdash;"}</b></td><td><b>${T.exposures}</b></td>
-        <td class="why">The snapshot is minutes older than the log, so it trails slightly.</td></tr>
+        <td class="why">Flagsmith holds ${Math.max(0, (FS.exposuresByArm?.control ?? 0) - C.exposures)}
+          more than the log in the control arm: the collector recorded the exposure and died
+          before writing its row. The reverse is impossible by construction, so a residual the
+          other way would be a real defect.</td></tr>
       <tr><th>Winner called</th>
-        <td colspan="2"><b>${esc(String(FS.statistics?.winner ?? "none yet — collecting data"))}</b></td>
+        <td colspan="2"><b>${esc(String(FS.statistics?.winner ?? (collecting
+          ? "none yet — collecting data"
+          : "none — the run ended underpowered")))}</b></td>
         <td class="why">Flagsmith withholds a verdict until there is enough for significance.
-          It has not called one.</td></tr>
+          ${collecting ? "It has not called one." : "It never did — the control arm finished below the pre-registered " + CONV_FLOOR + "-conversion floor."}</td></tr>
       <tr><th>Metrics bound</th>
         <td colspan="2">${(FS.metricsBound ?? []).length
           ? FS.metricsBound.map((m) => `${esc(String(m.name))} <span class="dimmed">(${esc(String(m.direction))})</span>`).join(", ")
