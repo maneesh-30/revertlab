@@ -348,7 +348,8 @@ ${stack(T, `${esc(MODEL)} via Groq`)}
 <div class="fig">
   <div class="figtitle">Table 1 &mdash; the two scores that decide it</div>
   <div class="figsub">Counted from the log, not read off a dashboard &mdash; and Flagsmith's
-    own engine independently reproduces the primary metric to the decimal (0.4% vs 16.0%). The
+    own engine independently reproduces the primary metric to the decimal
+    (${pct(C.caught / C.exposures)} vs ${pct(T.caught / T.exposures)}). The
     guardrail row is this project's analysis alone; it is not bound to the Flagsmith
     experiment.</div>
   <div class="scroll"><table class="narrow">
