@@ -34,7 +34,8 @@ import {
   REVERT_WINDOW_MS, STOP_AT, MODEL, TICK_MS,
 } from "./config.mjs";
 
-const REPO = "https://github.com/maneesh-30/revertlab";
+const REPO  = "https://github.com/maneesh-30/revertlab";
+const VIDEO = "https://www.youtube.com/watch?v=6G_lHZ1VgiA";   // the 3-minute demo
 const FEED_ROWS = 40;
 const FLOOR = 50;             // identities per arm, pre-registered
 const CONV_FLOOR = 5;         // AND conversions per arm -- the half that was missed
@@ -520,7 +521,9 @@ window had already closed.</p>
   <a href="${REPO}/blob/main/data/edits.jsonl">data/edits.jsonl</a>, using the same arithmetic
   as the Markdown report &mdash; one module, so the two cannot disagree. No client-side
   JavaScript, no webfont, no network: nothing on this page is computed in your browser.<br><br>
+  <a href="${VIDEO}">3-minute demo</a> &middot;
   <a href="${REPO}">Source</a> &middot;
+  <a href="${REPO}/blob/main/RESULTS.md">Results</a> &middot;
   <a href="${REPO}/blob/main/PREREGISTRATION.md">Pre-registration</a> &middot;
   <a href="${REPO}/blob/main/CALIBRATION.md">Calibration</a> &middot;
   <a href="${REPO}/blob/main/README.md">README</a>

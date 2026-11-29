@@ -9,6 +9,9 @@ scores the conversions. Sixty minutes later Wikipedia tells us who was right.
 
 Built for [Toggle Wars](https://wemakedevs.org), Track 01 — *Test Something Real*.
 
+**→ [Watch the 3-minute demo](https://www.youtube.com/watch?v=6G_lHZ1VgiA)** — the
+whole experiment, from the question to why no winner could be declared.
+
 **→ [RESULTS.md](RESULTS.md)** — the finished write-up: 722 real edits graded by an
 outside source, and why the pre-registration still says no winner can be declared.
 
